@@ -80,7 +80,7 @@ export function Header({
         </div>
         <div
           className="absolute flex items-center justify-between whitespace-nowrap font-mono font-bold"
-          style={{ left: '22.0%', top: '50.5%', width: '15.0%', height: '6.0%', paddingLeft: '0%', paddingRight: '0%', fontSize: 'clamp(8px, 1.55vw, 13px)', lineHeight: 1, color: '#e4c2ff', textShadow: '0 1px 3px #000, 0 0 5px #000' }}
+          style={{ left: '22.0%', top: '50.5%', width: '15.0%', height: '6.0%', paddingLeft: '0%', paddingRight: '0%', fontSize: 'clamp(10px, 2.1vw, 17px)', lineHeight: 1, color: '#e4c2ff', textShadow: '0 1px 3px #000, 0 0 5px #000' }}
           aria-label={`Locked vault balance ${formatPP(lockedPP)} PP, ${Math.round(lockedProgress)} percent full`}
         >
           <span>{formatPP(lockedPP)} PP</span>
@@ -90,14 +90,14 @@ export function Header({
         {/* PP balance occupies the open black area; USD value is centred in the green-edged box */}
         <div
           className="absolute flex items-center justify-center whitespace-nowrap font-mono font-black text-lime-300"
-          style={{ left: '73.0%', top: '50.5%', width: '8.5%', height: '8.0%', fontSize: 'clamp(7px, 1.5vw, 13px)', color: '#a8ff72', textShadow: '0 0 4px #39ff14' }}
+          style={{ left: '73.0%', top: '50.5%', width: '8.5%', height: '8.0%', fontSize: 'clamp(10px, 2.0vw, 16px)', color: '#a8ff72', textShadow: '0 0 4px #39ff14' }}
           aria-label={`Withdrawable balance ${formatPP(withdrawablePP)} PP`}
         >
           {formatPP(withdrawablePP)} PP
         </div>
         <div
           className="absolute flex items-center justify-center whitespace-nowrap font-mono font-black text-lime-300"
-          style={{ left: '82.0%', top: '48.5%', width: '11.5%', height: '11.5%', fontSize: 'clamp(7px, 1.8vw, 15px)', textShadow: '0 0 5px #39ff14' }}
+          style={{ left: '82.0%', top: '48.5%', width: '11.5%', height: '11.5%', fontSize: 'clamp(10px, 2.2vw, 18px)', textShadow: '0 0 5px #39ff14' }}
           aria-label={`Withdrawable value ${ppToUsd(withdrawablePP).toFixed(2)} US dollars`}
         >
           ${ppToUsd(withdrawablePP).toFixed(2)}
@@ -106,7 +106,7 @@ export function Header({
         {/* XP level and progress, using the existing 1,000 XP level system */}
         <div
           className="absolute flex items-center font-black italic text-white"
-          style={{ left: '22.8%', top: '79.0%', width: '4.8%', height: '6.0%', fontSize: 'clamp(12px, 2.8vw, 23px)', color: '#c77dff', textShadow: '0 1px 4px #000, 0 0 6px rgba(180,90,255,.75)' }}
+          style={{ left: '22.8%', top: '79.0%', width: '4.8%', height: '6.0%', fontSize: 'clamp(14px, 3.4vw, 28px)', color: '#c77dff', textShadow: '0 1px 4px #000, 0 0 6px rgba(180,90,255,.75)' }}
         >
           {currentLevel}
         </div>
@@ -126,13 +126,13 @@ export function Header({
         </div>
         <div
           className="absolute flex items-center justify-center whitespace-nowrap font-mono font-bold text-white"
-          style={{ left: '30.0%', top: '77.2%', width: '36.3%', height: '4.8%', fontSize: 'clamp(6px, 1.5vw, 12px)', textShadow: '0 1px 3px #000, 0 0 4px #000' }}
+          style={{ left: '30.0%', top: '77.2%', width: '36.3%', height: '4.8%', fontSize: 'clamp(9px, 1.9vw, 15px)', textShadow: '0 1px 3px #000, 0 0 4px #000' }}
         >
           {xpIntoLevel.toLocaleString()} / {XP_PER_LEVEL.toLocaleString()} XP
         </div>
         <div
           className="absolute flex items-center justify-center whitespace-nowrap font-mono font-bold text-lime-300"
-          style={{ left: '79.5%', top: '78.1%', width: '14.5%', height: '5.4%', fontSize: 'clamp(8px, 1.65vw, 14px)', textShadow: '0 0 5px #39ff14' }}
+          style={{ left: '77.5%', top: '78.1%', width: '14.5%', height: '5.4%', fontSize: 'clamp(10px, 2.1vw, 17px)', textShadow: '0 0 5px #39ff14' }}
           aria-label={`${Math.round(xpProgress)} percent of current level complete`}
         >
           {Math.round(xpProgress)}%
