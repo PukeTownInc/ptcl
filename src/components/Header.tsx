@@ -2,7 +2,6 @@ import { useState } from 'react';
 import type { Screen } from '../types';
 import { NavDropdown } from './NavDropdown';
 import { formatPP, ppToUsd, MIN_UNLOCK_PP } from '../constants';
-import { useAuth } from '../lib/auth';
 
 interface HeaderProps {
   active: Screen;
@@ -23,7 +22,6 @@ export function Header({
   withdrawablePP,
   xp,
 }: HeaderProps) {
-  const { signOut } = useAuth();
   const [artLoaded, setArtLoaded] = useState(true);
 
   const lockedProgress = Math.min(100, (lockedPP / MIN_UNLOCK_PP) * 100);
