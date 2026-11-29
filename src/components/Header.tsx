@@ -25,6 +25,7 @@ export function Header({
 }: HeaderProps) {
   const { signOut } = useAuth();
   const [time, setTime] = useState('');
+  const [artLoaded, setArtLoaded] = useState(true);
 
   useEffect(() => {
     const tick = () => setTime(new Date().toISOString().slice(11, 16) + ' UTC');
@@ -40,12 +41,14 @@ export function Header({
 
   return (
     <header className="sticky top-0 z-40 safe-top bg-black">
-      <div className="relative w-full overflow-visible">
+      <div className={artLoaded ? "relative w-full overflow-visible" : "hidden"}>
         <img
           src="/header-art.png"
           alt="Puke Town Cash Lab"
           className="block h-auto w-full select-none"
           draggable={false}
+          onLoad={() => setArtLoaded(true)}
+          onError={() => setArtLoaded(false)}
         />
 
         {/* Existing navigation menu, aligned over the artwork's menu button */}
@@ -133,6 +136,32 @@ export function Header({
           {xp.toLocaleString()} XP
         </div>
       </div>
+
+      {!artLoaded && (
+        <div className="border-b border-toxic-900/40 bg-ink-900/90 px-3 py-3">
+          <div className="mb-3 flex items-center justify-between">
+            <NavDropdown active={active} onChange={onChange} />
+            <button onClick={() => onChange('profile')} className="text-xs text-toxic-300">Profile</button>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <div className="text-[9px] uppercase text-toxic-400/70">Locked Contagion Vault</div>
+              <div className="font-mono text-sm font-bold text-toxic-300">{formatPP(lockedPP)} / 50,000 PP ({Math.round(lockedProgress)}%)</div>
+              <div className="mt-1 h-2 overflow-hidden rounded-full bg-black"><div className="h-full bg-toxic-400" style={{ width: `${lockedProgress}%` }} /></div>
+            </div>
+            <div className="text-right">
+              <div className="text-[9px] uppercase text-radioactive-400/70">Withdrawable PP</div>
+              <div className="font-mono text-sm font-bold text-radioactive-300">{formatPP(withdrawablePP)} PP</div>
+              <div className="text-xs text-radioactive-300/70">${ppToUsd(withdrawablePP).toFixed(2)}</div>
+            </div>
+          </div>
+          <div className="mt-3 flex items-center gap-2 border-t border-toxic-900/30 pt-2 text-xs">
+            <span className="font-bold text-radioactive-300">LVL {currentLevel}</span>
+            <span className="font-mono text-toxic-300">{xpIntoLevel}/{XP_PER_LEVEL} XP</span>
+            <div className="h-2 flex-1 overflow-hidden rounded-full bg-black"><div className="h-full bg-toxic-400" style={{ width: `${xpProgress}%` }} /></div>
+          </div>
+        </div>
+      )}
 
       {/* Keep the existing UTC clock, install-related children and sign-out action */}
       <div className="flex items-center justify-between border-b border-toxic-900/40 bg-ink-900/90 px-3 py-1.5">
