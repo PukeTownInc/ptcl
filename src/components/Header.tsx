@@ -87,18 +87,26 @@ export function Header({
           <span>{Math.round(lockedProgress)}%</span>
         </div>
 
-        {/* Withdrawable balance is rendered inside the green-edged display window */}
+        {/* PP balance sits in the black panel; its USD value sits inside the green display */}
+        <div
+          className="absolute flex items-center justify-center whitespace-nowrap font-mono font-bold"
+          style={{ left: '72.0%', top: '49.0%', width: '11.0%', height: '6.0%', fontSize: 'clamp(6px, 1.35vw, 11px)', color: '#e4c2ff', textShadow: '0 1px 3px #000, 0 0 4px #000' }}
+          aria-label={`Withdrawable balance ${formatPP(withdrawablePP)} PP`}
+        >
+          {formatPP(withdrawablePP)} PP
+        </div>
         <div
           className="absolute flex items-center justify-center whitespace-nowrap font-mono font-black text-lime-300"
-          style={{ left: '79.0%', top: '48.0%', width: '8.6%', height: '7.1%', fontSize: 'clamp(7px, 1.8vw, 15px)', textShadow: '0 0 5px #39ff14' }}
+          style={{ left: '86.5%', top: '48.0%', width: '10.5%', height: '7.1%', fontSize: 'clamp(7px, 1.8vw, 15px)', textShadow: '0 0 5px #39ff14' }}
+          aria-label={`Withdrawable value ${ppToUsd(withdrawablePP).toFixed(2)} US dollars`}
         >
-          {formatPP(withdrawablePP)}
+          ${ppToUsd(withdrawablePP).toFixed(2)}
         </div>
 
         {/* XP level and progress, using the existing 1,000 XP level system */}
         <div
           className="absolute flex items-center font-black italic text-white"
-          style={{ left: '22.8%', top: '77.5%', width: '4.8%', height: '6.0%', fontSize: 'clamp(12px, 2.8vw, 23px)', color: '#c77dff', textShadow: '0 1px 4px #000, 0 0 6px rgba(180,90,255,.75)' }}
+          style={{ left: '22.8%', top: '79.0%', width: '4.8%', height: '6.0%', fontSize: 'clamp(12px, 2.8vw, 23px)', color: '#c77dff', textShadow: '0 1px 4px #000, 0 0 6px rgba(180,90,255,.75)' }}
         >
           {currentLevel}
         </div>
