@@ -131,10 +131,12 @@ export function Header({
           {xpIntoLevel.toLocaleString()} / {XP_PER_LEVEL.toLocaleString()} XP
         </div>
         <div
-          className="absolute flex items-center justify-center whitespace-nowrap font-mono font-bold text-lime-300"
-          style={{ left: '79.0%', top: '78.1%', width: '12.5%', height: '5.4%', fontSize: 'clamp(7px, 1.65vw, 14px)', textShadow: '0 0 5px #39ff14' }}
+          className="absolute flex items-center justify-between whitespace-nowrap font-mono font-bold text-lime-300"
+          style={{ left: '49.0%', top: '78.1%', width: '42.5%', height: '5.4%', fontSize: 'clamp(7px, 1.65vw, 14px)', textShadow: '0 0 5px #39ff14' }}
+          aria-label={`${xpIntoLevel.toLocaleString()} XP earned this level, ${Math.round(xpProgress)} percent complete`}
         >
-          {xp.toLocaleString()} XP
+          <span>{xpIntoLevel.toLocaleString()} XP</span>
+          <span>{Math.round(xpProgress)}%</span>
         </div>
       </div>
 
