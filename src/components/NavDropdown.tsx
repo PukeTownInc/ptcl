@@ -85,7 +85,7 @@ export function NavDropdown({ active, onChange, artworkTrigger = false }: { acti
   const isEcosystemActive = SUBMENU_ECOSYSTEM_ITEMS.some(item => item.id === active);
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className={artworkTrigger ? "relative h-full w-full" : "relative"}>
       <button
         onClick={() => setOpen((v) => !v)}
         className={artworkTrigger ? 'h-full w-full rounded-none bg-transparent' : 'flex items-center gap-2 active:scale-[0.97] transition-transform'}
