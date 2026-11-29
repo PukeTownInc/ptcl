@@ -112,7 +112,7 @@ export function Header({
         </div>
         <div
           className="absolute overflow-hidden rounded-full"
-          style={{ left: '30.0%', top: '77.3%', width: '36.3%', height: '4.6%' }}
+          style={{ left: '29.8%', top: '82.0%', width: '41.0%', height: '8.0%' }}
           aria-label={`Level ${currentLevel}, ${xpIntoLevel} of ${XP_PER_LEVEL} XP`}
         >
           <div
@@ -126,13 +126,13 @@ export function Header({
         </div>
         <div
           className="absolute flex items-center justify-center whitespace-nowrap font-mono font-bold text-white"
-          style={{ left: '30.0%', top: '77.2%', width: '36.3%', height: '4.8%', fontSize: 'clamp(9px, 1.9vw, 15px)', textShadow: '0 1px 3px #000, 0 0 4px #000' }}
+          style={{ left: '29.8%', top: '82.0%', width: '41.0%', height: '8.0%', fontSize: 'clamp(9px, 1.9vw, 15px)', textShadow: '0 1px 3px #000, 0 0 4px #000' }}
         >
           {xpIntoLevel.toLocaleString()} / {XP_PER_LEVEL.toLocaleString()} XP
         </div>
         <div
           className="absolute flex items-center justify-center whitespace-nowrap font-mono font-bold text-lime-300"
-          style={{ left: '77.5%', top: '78.1%', width: '14.5%', height: '5.4%', fontSize: 'clamp(10px, 2.1vw, 17px)', textShadow: '0 0 5px #39ff14' }}
+          style={{ left: '77.5%', top: '82.0%', width: '14.5%', height: '8.0%', fontSize: 'clamp(10px, 2.1vw, 17px)', textShadow: '0 0 5px #39ff14' }}
           aria-label={`${Math.round(xpProgress)} percent of current level complete`}
         >
           {Math.round(xpProgress)}%
