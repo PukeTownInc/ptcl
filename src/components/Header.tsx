@@ -90,14 +90,14 @@ export function Header({
         {/* PP balance occupies the open black area; USD value is centred in the green-edged box */}
         <div
           className="absolute flex items-center justify-center whitespace-nowrap font-mono font-black text-lime-300"
-          style={{ left: '60.5%', top: '51.0%', width: '19.0%', height: '7.0%', fontSize: 'clamp(7px, 1.65vw, 14px)', color: '#a8ff72', textShadow: '0 0 5px #39ff14' }}
+          style={{ left: '69.5%', top: '50.5%', width: '11.5%', height: '8.0%', fontSize: 'clamp(7px, 1.55vw, 13px)', color: '#a8ff72', textShadow: '0 0 5px #39ff14' }}
           aria-label={`Withdrawable balance ${formatPP(withdrawablePP)} PP`}
         >
           {formatPP(withdrawablePP)} PP
         </div>
         <div
           className="absolute flex items-center justify-center whitespace-nowrap font-mono font-black text-lime-300"
-          style={{ left: '84.5%', top: '48.0%', width: '10.5%', height: '7.1%', fontSize: 'clamp(7px, 1.8vw, 15px)', textShadow: '0 0 5px #39ff14' }}
+          style={{ left: '83.5%', top: '48.5%', width: '11.5%', height: '11.5%', fontSize: 'clamp(7px, 1.8vw, 15px)', textShadow: '0 0 5px #39ff14' }}
           aria-label={`Withdrawable value ${ppToUsd(withdrawablePP).toFixed(2)} US dollars`}
         >
           ${ppToUsd(withdrawablePP).toFixed(2)}
