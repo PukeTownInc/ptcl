@@ -80,7 +80,7 @@ export function Header({
         </div>
         <div
           className="absolute flex items-center justify-between whitespace-nowrap font-mono font-bold"
-          style={{ left: '22.0%', top: '50.5%', width: '15.0%', height: '6.0%', paddingLeft: '0%', paddingRight: '0%', fontSize: 'clamp(10px, 2.1vw, 17px)', lineHeight: 1, color: '#e4c2ff', textShadow: '0 1px 3px #000, 0 0 5px #000' }}
+          style={{ left: '22.0%', top: '50.5%', width: '15.0%', height: '6.0%', paddingLeft: '0%', paddingRight: '0%', fontSize: 'clamp(8px, 1.7vw, 14px)', lineHeight: 1, color: '#e4c2ff', textShadow: '0 1px 3px #000, 0 0 5px #000' }}
           aria-label={`Locked vault balance ${formatPP(lockedPP)} PP, ${Math.round(lockedProgress)} percent full`}
         >
           <span>{formatPP(lockedPP)} PP</span>
@@ -90,14 +90,14 @@ export function Header({
         {/* PP balance occupies the open black area; USD value is centred in the green-edged box */}
         <div
           className="absolute flex items-center justify-center whitespace-nowrap font-mono font-black text-lime-300"
-          style={{ left: '73.0%', top: '50.5%', width: '8.5%', height: '8.0%', fontSize: 'clamp(10px, 2.0vw, 16px)', color: '#a8ff72', textShadow: '0 0 4px #39ff14' }}
+          style={{ left: '73.0%', top: '50.5%', width: '8.5%', height: '8.0%', fontSize: 'clamp(8px, 1.6vw, 13px)', color: '#a8ff72', textShadow: '0 0 4px #39ff14' }}
           aria-label={`Withdrawable balance ${formatPP(withdrawablePP)} PP`}
         >
           {formatPP(withdrawablePP)} PP
         </div>
         <div
           className="absolute flex items-center justify-center whitespace-nowrap font-mono font-black text-lime-300"
-          style={{ left: '82.0%', top: '48.5%', width: '11.5%', height: '11.5%', fontSize: 'clamp(10px, 2.2vw, 18px)', textShadow: '0 0 5px #39ff14' }}
+          style={{ left: '82.0%', top: '48.5%', width: '11.5%', height: '11.5%', fontSize: 'clamp(8px, 1.8vw, 15px)', textShadow: '0 0 5px #39ff14' }}
           aria-label={`Withdrawable value ${ppToUsd(withdrawablePP).toFixed(2)} US dollars`}
         >
           ${ppToUsd(withdrawablePP).toFixed(2)}
