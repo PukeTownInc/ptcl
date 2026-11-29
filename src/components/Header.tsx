@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { Screen } from '../types';
 import { NavDropdown } from './NavDropdown';
 import { formatPP, ppToUsd, MIN_UNLOCK_PP } from '../constants';
@@ -24,15 +24,7 @@ export function Header({
   xp,
 }: HeaderProps) {
   const { signOut } = useAuth();
-  const [time, setTime] = useState('');
   const [artLoaded, setArtLoaded] = useState(true);
-
-  useEffect(() => {
-    const tick = () => setTime(new Date().toISOString().slice(11, 16) + ' UTC');
-    tick();
-    const interval = setInterval(tick, 30000);
-    return () => clearInterval(interval);
-  }, []);
 
   const lockedProgress = Math.min(100, (lockedPP / MIN_UNLOCK_PP) * 100);
   const currentLevel = Math.floor(xp / XP_PER_LEVEL) + 1;
@@ -97,7 +89,7 @@ export function Header({
         {/* Withdrawable balance is rendered inside the green-edged display window */}
         <div
           className="absolute flex items-center justify-center whitespace-nowrap font-mono font-black text-lime-300"
-          style={{ left: '83.9%', top: '48.8%', width: '8.3%', height: '7.1%', fontSize: 'clamp(7px, 1.8vw, 15px)', textShadow: '0 0 5px #39ff14' }}
+          style={{ left: '79.0%', top: '48.0%', width: '8.6%', height: '7.1%', fontSize: 'clamp(7px, 1.8vw, 15px)', textShadow: '0 0 5px #39ff14' }}
         >
           {formatPP(withdrawablePP)}
         </div>
@@ -131,7 +123,7 @@ export function Header({
         </div>
         <div
           className="absolute flex items-center justify-center whitespace-nowrap font-mono font-bold text-lime-300"
-          style={{ left: '76.4%', top: '78.1%', width: '17.5%', height: '5.4%', fontSize: 'clamp(7px, 1.65vw, 14px)', textShadow: '0 0 5px #39ff14' }}
+          style={{ left: '79.0%', top: '78.1%', width: '12.5%', height: '5.4%', fontSize: 'clamp(7px, 1.65vw, 14px)', textShadow: '0 0 5px #39ff14' }}
         >
           {xp.toLocaleString()} XP
         </div>
@@ -163,22 +155,12 @@ export function Header({
         </div>
       )}
 
-      {/* Keep the existing UTC clock, install-related children and sign-out action */}
-      <div className="flex items-center justify-between border-b border-toxic-900/40 bg-ink-900/90 px-3 py-1.5">
-        <div className="flex min-w-0 items-center gap-2">{children}</div>
-        <div className="flex items-center gap-3">
-          <div className="text-right font-mono">
-            <div className="text-[10px] text-toxic-100/60">{time}</div>
-            <div className="text-[8px] text-toxic-100/35">Resets 00:00 UTC</div>
-          </div>
-          <button
-            onClick={() => signOut()}
-            className="text-[10px] text-gray-400 transition-colors hover:text-red-400"
-          >
-            Logout
-          </button>
+      {/* Retain optional app actions, but remove the obsolete clock and logout strip */}
+      {children && (
+        <div className="flex items-center border-b border-toxic-900/40 bg-ink-900/90 px-3 py-1.5">
+          {children}
         </div>
-      </div>
+      )}
     </header>
   );
 }
