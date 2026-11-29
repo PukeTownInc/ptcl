@@ -80,7 +80,7 @@ export function Header({
         </div>
         <div
           className="absolute flex items-center justify-between whitespace-nowrap font-mono font-bold"
-          style={{ left: '22.0%', top: '50.5%', width: '15.0%', height: '6.0%', paddingLeft: '0%', paddingRight: '0%', fontSize: 'clamp(7px, 1.2vw, 10px)', lineHeight: 1, color: '#e4c2ff', textShadow: '0 1px 3px #000, 0 0 5px #000' }}
+          style={{ left: '22.0%', top: '50.5%', width: '15.0%', height: '6.0%', paddingLeft: '0%', paddingRight: '0%', fontSize: 'clamp(8px, 1.55vw, 13px)', lineHeight: 1, color: '#e4c2ff', textShadow: '0 1px 3px #000, 0 0 5px #000' }}
           aria-label={`Locked vault balance ${formatPP(lockedPP)} PP, ${Math.round(lockedProgress)} percent full`}
         >
           <span>{formatPP(lockedPP)} PP</span>
@@ -132,7 +132,7 @@ export function Header({
         </div>
         <div
           className="absolute flex items-center justify-center whitespace-nowrap font-mono font-bold text-lime-300"
-          style={{ left: '81.0%', top: '78.1%', width: '14.5%', height: '5.4%', fontSize: 'clamp(6px, 1.35vw, 11px)', textShadow: '0 0 5px #39ff14' }}
+          style={{ left: '79.5%', top: '78.1%', width: '14.5%', height: '5.4%', fontSize: 'clamp(8px, 1.65vw, 14px)', textShadow: '0 0 5px #39ff14' }}
           aria-label={`${Math.round(xpProgress)} percent of current level complete`}
         >
           {Math.round(xpProgress)}%
