@@ -132,7 +132,7 @@ export function Header({
         </div>
         <div
           className="absolute flex items-center justify-center whitespace-nowrap font-mono font-bold text-lime-300"
-          style={{ left: '77.5%', top: '82.0%', width: '14.5%', height: '8.0%', fontSize: 'clamp(10px, 2.1vw, 17px)', textShadow: '0 0 5px #39ff14' }}
+          style={{ left: '77.5%', top: '78.1%', width: '14.5%', height: '5.4%', fontSize: 'clamp(10px, 2.1vw, 17px)', textShadow: '0 0 5px #39ff14' }}
           aria-label={`${Math.round(xpProgress)} percent of current level complete`}
         >
           {Math.round(xpProgress)}%
