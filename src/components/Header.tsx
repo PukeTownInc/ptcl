@@ -131,12 +131,11 @@ export function Header({
           {xpIntoLevel.toLocaleString()} / {XP_PER_LEVEL.toLocaleString()} XP
         </div>
         <div
-          className="absolute flex items-center justify-between whitespace-nowrap font-mono font-bold text-lime-300"
+          className="absolute flex items-center justify-center whitespace-nowrap font-mono font-bold text-lime-300"
           style={{ left: '82.5%', top: '78.1%', width: '14.5%', height: '5.4%', fontSize: 'clamp(6px, 1.35vw, 11px)', textShadow: '0 0 5px #39ff14' }}
-          aria-label={`${xp.toLocaleString()} total XP, ${Math.round(xpProgress)} percent through current level`}
+          aria-label={`${Math.round(xpProgress)} percent of current level complete`}
         >
-          <span>{xp.toLocaleString()} XP</span>
-          <span>{Math.round(xpProgress)}%</span>
+          {Math.round(xpProgress)}%
         </div>
       </div>
 
