@@ -65,7 +65,7 @@ export function Header({
         {/* Locked vault: fill and live balance sit inside the artwork's empty bar */}
         <div
           className="absolute overflow-hidden rounded-full"
-          style={{ left: '14.0%', top: '61.0%', width: '22.6%', height: '3.4%' }}
+          style={{ left: '8.2%', top: '60.8%', width: '29.1%', height: '4.5%' }}
           aria-label={`Locked vault ${formatPP(lockedPP)} of ${formatPP(MIN_UNLOCK_PP)} PP`}
         >
           <div
@@ -80,7 +80,7 @@ export function Header({
         </div>
         <div
           className="absolute flex items-center justify-between whitespace-nowrap font-mono font-bold"
-          style={{ left: '14.5%', top: '51.8%', width: '21.4%', height: '5.3%', paddingLeft: '2.5%', paddingRight: '2.5%', fontSize: 'clamp(7px, 1.3vw, 11px)', lineHeight: 1, color: '#e4c2ff', textShadow: '0 1px 3px #000, 0 0 5px #000' }}
+          style={{ left: '18.0%', top: '51.5%', width: '18.0%', height: '5.0%', paddingLeft: '0%', paddingRight: '1%', fontSize: 'clamp(7px, 1.25vw, 10px)', lineHeight: 1, color: '#e4c2ff', textShadow: '0 1px 3px #000, 0 0 5px #000' }}
           aria-label={`Locked vault balance ${formatPP(lockedPP)} PP, ${Math.round(lockedProgress)} percent full`}
         >
           <span>{formatPP(lockedPP)} PP</span>
@@ -98,7 +98,7 @@ export function Header({
         {/* XP level and progress, using the existing 1,000 XP level system */}
         <div
           className="absolute flex items-center font-black italic text-white"
-          style={{ left: '21.2%', top: '73.1%', width: '7.2%', height: '11%', fontSize: 'clamp(12px, 3.2vw, 27px)', textShadow: '0 2px 4px #000' }}
+          style={{ left: '22.2%', top: '74.1%', width: '5.0%', height: '8.0%', fontSize: 'clamp(12px, 3.0vw, 25px)', color: '#c77dff', textShadow: '0 1px 4px #000, 0 0 6px rgba(180,90,255,.75)' }}
         >
           {currentLevel}
         </div>
