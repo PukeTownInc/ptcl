@@ -87,17 +87,17 @@ export function Header({
           <span>{Math.round(lockedProgress)}%</span>
         </div>
 
-        {/* PP balance sits in the black panel; its USD value sits inside the green display */}
+        {/* PP balance occupies the open black area; USD value is centred in the green-edged box */}
         <div
-          className="absolute flex items-center justify-center whitespace-nowrap font-mono font-bold"
-          style={{ left: '72.0%', top: '49.0%', width: '11.0%', height: '6.0%', fontSize: 'clamp(6px, 1.35vw, 11px)', color: '#e4c2ff', textShadow: '0 1px 3px #000, 0 0 4px #000' }}
+          className="absolute flex items-center justify-center whitespace-nowrap font-mono font-black text-lime-300"
+          style={{ left: '60.5%', top: '51.0%', width: '19.0%', height: '7.0%', fontSize: 'clamp(7px, 1.65vw, 14px)', color: '#a8ff72', textShadow: '0 0 5px #39ff14' }}
           aria-label={`Withdrawable balance ${formatPP(withdrawablePP)} PP`}
         >
           {formatPP(withdrawablePP)} PP
         </div>
         <div
           className="absolute flex items-center justify-center whitespace-nowrap font-mono font-black text-lime-300"
-          style={{ left: '86.5%', top: '48.0%', width: '10.5%', height: '7.1%', fontSize: 'clamp(7px, 1.8vw, 15px)', textShadow: '0 0 5px #39ff14' }}
+          style={{ left: '84.5%', top: '48.0%', width: '10.5%', height: '7.1%', fontSize: 'clamp(7px, 1.8vw, 15px)', textShadow: '0 0 5px #39ff14' }}
           aria-label={`Withdrawable value ${ppToUsd(withdrawablePP).toFixed(2)} US dollars`}
         >
           ${ppToUsd(withdrawablePP).toFixed(2)}
