@@ -78,10 +78,12 @@ export function Header({
           />
         </div>
         <div
-          className="absolute flex items-center justify-center whitespace-nowrap font-mono font-bold text-white"
-          style={{ left: '16.1%', top: '57.2%', width: '18.5%', height: '4.5%', fontSize: 'clamp(6px, 1.55vw, 13px)', textShadow: '0 1px 3px #000, 0 0 5px #000' }}
+          className="absolute flex items-center justify-between whitespace-nowrap font-mono font-bold text-white"
+          style={{ left: '16.1%', top: '57.2%', width: '18.5%', height: '4.5%', paddingLeft: '2.2%', paddingRight: '2.2%', fontSize: 'clamp(6px, 1.25vw, 10px)', lineHeight: 1, textShadow: '0 1px 3px #000, 0 0 5px #000' }}
+          aria-label={`Locked vault balance ${formatPP(lockedPP)} PP, ${Math.round(lockedProgress)} percent full`}
         >
-          {formatPP(lockedPP)} / 50,000 PP · {Math.round(lockedProgress)}%
+          <span>{formatPP(lockedPP)} PP</span>
+          <span>{Math.round(lockedProgress)}%</span>
         </div>
 
         {/* Withdrawable balance is rendered inside the green-edged display window */}
