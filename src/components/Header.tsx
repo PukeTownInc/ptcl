@@ -3,6 +3,7 @@ import type { Screen } from '../types';
 import { NavDropdown } from './NavDropdown';
 import { formatPP, ppToUsd, MIN_UNLOCK_PP } from '../constants';
 import { useAuth } from '../lib/auth';
+
 interface HeaderProps {
   active: Screen;
   onChange: (s: Screen, target?: string) => void;
@@ -11,8 +12,9 @@ interface HeaderProps {
   withdrawablePP: number;
   xp: number;
 }
-// ✅ INFINITE LEVELS — 1,000 XP per level, NO CAP
+
 const XP_PER_LEVEL = 1000;
+
 export function Header({
   active,
   onChange,
@@ -23,98 +25,129 @@ export function Header({
 }: HeaderProps) {
   const { signOut } = useAuth();
   const [time, setTime] = useState('');
+
   useEffect(() => {
-    const tick = () => {
-      const now = new Date();
-      const utc = now.toISOString().slice(11, 16);
-      setTime(utc + ' UTC');
-    };
+    const tick = () => setTime(new Date().toISOString().slice(11, 16) + ' UTC');
     tick();
-    const i = setInterval(tick, 30000);
-    return () => clearInterval(i);
+    const interval = setInterval(tick, 30000);
+    return () => clearInterval(interval);
   }, []);
-  // Shared unlock threshold keeps the header aligned with game-state logic
-  const progressPct = Math.min(100, (lockedPP / MIN_UNLOCK_PP) * 100);
-  const isUnlocked = lockedPP >= MIN_UNLOCK_PP;
-  // ✅ PERFECT INFINITE LEVEL CALCS
+
+  const lockedProgress = Math.min(100, (lockedPP / MIN_UNLOCK_PP) * 100);
   const currentLevel = Math.floor(xp / XP_PER_LEVEL) + 1;
   const xpIntoLevel = xp % XP_PER_LEVEL;
-  const xpProgressPct = Math.min(100, (xpIntoLevel / XP_PER_LEVEL) * 100);
-  const xpNeeded = XP_PER_LEVEL - xpIntoLevel;
+  const xpProgress = (xpIntoLevel / XP_PER_LEVEL) * 100;
+
   return (
-    <header className="sticky top-0 z-40 safe-top">
-      {/* TOP NAV BAR */}
-      <div className="bg-ink-900/80 backdrop-blur-md border-b border-toxic-900/40 relative z-40">
-        <div className="mx-auto max-w-md px-4 py-3 flex items-center justify-between">
-          <div className="relative z-50">
-            <NavDropdown active={active} onChange={onChange} />
-          </div>
-          <div className="flex items-center gap-3">
-            {children}
-            <div className="text-right">
-              <div className="font-mono text-[10px] text-toxic-100/50">{time}</div>
-              <div className="text-[8px] font-mono text-toxic-100/30">Resets 00:00 UTC</div>
-            </div>
-            <button
-              onClick={() => signOut()}
-              className="text-xs text-gray-400 hover:text-red-400 transition-colors ml-2"
-            >
-              Logout
-            </button>
-          </div>
+    <header className="sticky top-0 z-40 safe-top bg-black">
+      <div className="relative w-full overflow-visible">
+        <img
+          src="/header-art.png"
+          alt="Puke Town Cash Lab"
+          className="block h-auto w-full select-none"
+          draggable={false}
+        />
+
+        {/* Existing navigation menu, aligned over the artwork's menu button */}
+        <div className="absolute z-50" style={{ left: '1.4%', top: '12.5%', width: '8.4%', height: '22.5%' }}>
+          <NavDropdown active={active} onChange={onChange} artworkTrigger />
+        </div>
+
+        <button
+          type="button"
+          aria-label="Go to home"
+          onClick={() => onChange('home')}
+          className="absolute z-40 rounded-xl bg-transparent"
+          style={{ left: '10.2%', top: '12.5%', width: '8.2%', height: '22.5%' }}
+        />
+
+        <button
+          type="button"
+          aria-label="Open profile"
+          onClick={() => onChange('profile')}
+          className="absolute z-40 rounded-xl bg-transparent"
+          style={{ left: '85.2%', top: '12.5%', width: '8.2%', height: '22.5%' }}
+        />
+
+        {/* Locked vault: fill and live balance sit inside the artwork's empty bar */}
+        <div
+          className="absolute overflow-hidden rounded-full"
+          style={{ left: '16.1%', top: '57.4%', width: '18.5%', height: '4.1%' }}
+          aria-label={`Locked vault ${formatPP(lockedPP)} of ${formatPP(MIN_UNLOCK_PP)} PP`}
+        >
+          <div
+            className="h-full rounded-full transition-[width] duration-500"
+            style={{
+              width: `${lockedProgress}%`,
+              background: 'linear-gradient(90deg, rgba(57,255,20,.38), rgba(57,255,20,.9))',
+              boxShadow: '0 0 9px rgba(57,255,20,.85)',
+            }}
+          />
+        </div>
+        <div
+          className="absolute flex items-center justify-center whitespace-nowrap font-mono font-bold text-white"
+          style={{ left: '16.1%', top: '57.2%', width: '18.5%', height: '4.5%', fontSize: 'clamp(6px, 1.55vw, 13px)', textShadow: '0 1px 3px #000, 0 0 5px #000' }}
+        >
+          {formatPP(lockedPP)} / 50,000 PP · {Math.round(lockedProgress)}%
+        </div>
+
+        {/* Withdrawable balance is rendered inside the green-edged display window */}
+        <div
+          className="absolute flex items-center justify-center whitespace-nowrap font-mono font-black text-lime-300"
+          style={{ left: '83.9%', top: '48.8%', width: '8.3%', height: '7.1%', fontSize: 'clamp(7px, 1.8vw, 15px)', textShadow: '0 0 5px #39ff14' }}
+        >
+          {formatPP(withdrawablePP)}
+        </div>
+
+        {/* XP level and progress, using the existing 1,000 XP level system */}
+        <div
+          className="absolute flex items-center font-black italic text-white"
+          style={{ left: '21.2%', top: '73.1%', width: '7.2%', height: '11%', fontSize: 'clamp(12px, 3.2vw, 27px)', textShadow: '0 2px 4px #000' }}
+        >
+          {currentLevel}
+        </div>
+        <div
+          className="absolute overflow-hidden rounded-full"
+          style={{ left: '30.0%', top: '77.3%', width: '36.3%', height: '4.6%' }}
+          aria-label={`Level ${currentLevel}, ${xpIntoLevel} of ${XP_PER_LEVEL} XP`}
+        >
+          <div
+            className="h-full rounded-full transition-[width] duration-500"
+            style={{
+              width: `${xpProgress}%`,
+              background: 'linear-gradient(90deg, rgba(57,255,20,.35), rgba(57,255,20,.95))',
+              boxShadow: '0 0 10px rgba(57,255,20,.9)',
+            }}
+          />
+        </div>
+        <div
+          className="absolute flex items-center justify-center whitespace-nowrap font-mono font-bold text-white"
+          style={{ left: '30.0%', top: '77.2%', width: '36.3%', height: '4.8%', fontSize: 'clamp(6px, 1.5vw, 12px)', textShadow: '0 1px 3px #000, 0 0 4px #000' }}
+        >
+          {xpIntoLevel.toLocaleString()} / {XP_PER_LEVEL.toLocaleString()} XP
+        </div>
+        <div
+          className="absolute flex items-center justify-center whitespace-nowrap font-mono font-bold text-lime-300"
+          style={{ left: '76.4%', top: '78.1%', width: '17.5%', height: '5.4%', fontSize: 'clamp(7px, 1.65vw, 14px)', textShadow: '0 0 5px #39ff14' }}
+        >
+          {xp.toLocaleString()} XP
         </div>
       </div>
-      {/* BALANCE + XP SUB-HEADER */}
-      <div className="bg-ink-800/60 backdrop-blur-sm border-b border-toxic-900/30 relative z-30">
-        <div className="mx-auto max-w-md px-3 py-2 space-y-2">
-          {/* VAULT ROW */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="text-left">
-              <div className="text-[9px] font-display uppercase tracking-wider text-toxic-400/70">
-                ☢️ LOCKED CONTAGION VAULT
-              </div>
-              <div className="font-mono text-sm font-bold text-toxic-300">
-                {formatPP(lockedPP)} / 50,000 ({Math.round(progressPct)}%)
-              </div>
-              {isUnlocked && (
-                <div className="text-[8px] font-mono text-hazard-amber mt-0.5">
-                  ✅ UNLOCKED!
-                </div>
-              )}
-            </div>
-            <div className="text-right">
-              <div className="text-[9px] font-display uppercase tracking-wider text-radioactive-400/70">
-                ⚡ UNLOCKED CONTAGION VAULT
-              </div>
-              <div className="font-mono text-sm font-bold text-radioactive-400 neon-text-yellow">
-                {formatPP(withdrawablePP)} PP{' '}
-                <span className="text-radioactive-300/60 font-normal">
-                  ${ppToUsd(withdrawablePP).toFixed(2)}
-                </span>
-              </div>
-            </div>
+
+      {/* Keep the existing UTC clock, install-related children and sign-out action */}
+      <div className="flex items-center justify-between border-b border-toxic-900/40 bg-ink-900/90 px-3 py-1.5">
+        <div className="flex min-w-0 items-center gap-2">{children}</div>
+        <div className="flex items-center gap-3">
+          <div className="text-right font-mono">
+            <div className="text-[10px] text-toxic-100/60">{time}</div>
+            <div className="text-[8px] text-toxic-100/35">Resets 00:00 UTC</div>
           </div>
-          {/* RADIATION EXPOSURE — LEVEL + PROGRESS */}
-          <div className="flex items-center gap-3 pt-1 border-t border-toxic-900/20">
-            <div className="text-[9px] font-display uppercase tracking-wider text-toxic-400/70 whitespace-nowrap">
-              ☢️ RADIATION EXPOSURE
-            </div>
-            <span className="font-mono text-xs font-bold text-radioactive-400 whitespace-nowrap">
-              LVL {currentLevel}
-            </span>
-            <span className="font-mono text-xs font-bold text-toxic-300 whitespace-nowrap">
-              {xpIntoLevel.toLocaleString()}/{XP_PER_LEVEL.toLocaleString()}
-            </span>
-            <div className="flex-1 h-2 rounded-full bg-ink-900 overflow-hidden">
-              <div
-                className="h-full bg-toxic-400 transition-all duration-500"
-                style={{ width: `${xpProgressPct}%` }}
-              />
-            </div>
-            <span className="font-mono text-[11px] text-toxic-300/80 whitespace-nowrap">
-              {xpNeeded} XP ➜ LVL{currentLevel + 1}
-            </span>
-          </div>
+          <button
+            onClick={() => signOut()}
+            className="text-[10px] text-gray-400 transition-colors hover:text-red-400"
+          >
+            Logout
+          </button>
         </div>
       </div>
     </header>
