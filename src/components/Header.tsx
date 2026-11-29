@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Screen } from '../types';
 import { NavDropdown } from './NavDropdown';
-import { formatPP, ppToUsd } from '../constants';
+import { formatPP, ppToUsd, MIN_UNLOCK_PP } from '../constants';
 import { useAuth } from '../lib/auth';
 interface HeaderProps {
   active: Screen;
@@ -33,10 +33,9 @@ export function Header({
     const i = setInterval(tick, 30000);
     return () => clearInterval(i);
   }, []);
-  // Vault unlock at 50,000 — matches your requirement
-  const UNLOCK_THRESHOLD = 50000;
-  const progressPct = Math.min(100, (lockedPP / UNLOCK_THRESHOLD) * 100);
-  const isUnlocked = lockedPP >= UNLOCK_THRESHOLD;
+  // Shared unlock threshold keeps the header aligned with game-state logic
+  const progressPct = Math.min(100, (lockedPP / MIN_UNLOCK_PP) * 100);
+  const isUnlocked = lockedPP >= MIN_UNLOCK_PP;
   // ✅ PERFECT INFINITE LEVEL CALCS
   const currentLevel = Math.floor(xp / XP_PER_LEVEL) + 1;
   const xpIntoLevel = xp % XP_PER_LEVEL;
