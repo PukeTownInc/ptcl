@@ -65,7 +65,7 @@ export function Header({
         {/* Locked vault: fill and live balance sit inside the artwork's empty bar */}
         <div
           className="absolute overflow-hidden rounded-full"
-          style={{ left: '13.2%', top: '60.2%', width: '23.4%', height: '3.7%' }}
+          style={{ left: '14.0%', top: '61.0%', width: '22.6%', height: '3.4%' }}
           aria-label={`Locked vault ${formatPP(lockedPP)} of ${formatPP(MIN_UNLOCK_PP)} PP`}
         >
           <div
@@ -74,13 +74,13 @@ export function Header({
               width: `${lockedProgress}%`,
               minWidth: lockedProgress > 0 ? '2px' : '0',
               background: 'linear-gradient(90deg, #7928c8, #c77dff)',
-              boxShadow: '0 0 7px rgba(180,90,255,.8)',
+              boxShadow: '0 0 5px rgba(180,90,255,.65)',
             }}
           />
         </div>
         <div
           className="absolute flex items-center justify-between whitespace-nowrap font-mono font-bold"
-          style={{ left: '13.5%', top: '60.0%', width: '22.8%', height: '4.0%', paddingLeft: '2.5%', paddingRight: '2.5%', fontSize: 'clamp(7px, 1.3vw, 11px)', lineHeight: 1, color: '#e4c2ff', textShadow: '0 1px 3px #000, 0 0 5px #000' }}
+          style={{ left: '14.5%', top: '51.8%', width: '21.4%', height: '5.3%', paddingLeft: '2.5%', paddingRight: '2.5%', fontSize: 'clamp(7px, 1.3vw, 11px)', lineHeight: 1, color: '#e4c2ff', textShadow: '0 1px 3px #000, 0 0 5px #000' }}
           aria-label={`Locked vault balance ${formatPP(lockedPP)} PP, ${Math.round(lockedProgress)} percent full`}
         >
           <span>{formatPP(lockedPP)} PP</span>
