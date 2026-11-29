@@ -9,7 +9,7 @@ export const COLORS = {
 };
 export const PP_TO_USD = 0.000025;
 export const PLATFORM_FEE = 0.10;
-export const MIN_UNLOCK_PP = 5000;
+export const MIN_UNLOCK_PP = 50000;
 export const MIN_WITHDRAW_PP = 50000;
 export const MAX_WITHDRAW_PP = 500000;
 export const WITHDRAW_COOLDOWN_MS = 24 * 60 * 60 * 1000;
