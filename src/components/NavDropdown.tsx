@@ -28,7 +28,7 @@ const SUBMENU_ECOSYSTEM_ITEMS: { id: Screen; label: string; icon: typeof Home }[
   { id: 'settings', label: 'Lab Controls', icon: Settings },
 ];
 
-export function NavDropdown({ active, onChange }: { active: Screen; onChange: (s: Screen, target?: string) => void }) {
+export function NavDropdown({ active, onChange, artworkTrigger = false }: { active: Screen; onChange: (s: Screen, target?: string) => void; artworkTrigger?: boolean }) {
   const [open, setOpen] = useState(false);
   const [subAlliesOpen, setSubAlliesOpen] = useState(false);
   const [subInfectionOpen, setSubInfectionOpen] = useState(false);
@@ -88,33 +88,26 @@ export function NavDropdown({ active, onChange }: { active: Screen; onChange: (s
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-2 active:scale-[0.97] transition-transform"
+        className={artworkTrigger ? 'h-full w-full rounded-none bg-transparent' : 'flex items-center gap-2 active:scale-[0.97] transition-transform'}
         aria-label="Toggle navigation menu"
       >
-        <div className="relative">
-          <div className="w-9 h-9 rounded-lg bg-gradient-to-b from-toxic-400 to-toxic-700 flex items-center justify-center animate-glow-pulse">
-            <img 
-              src="/logo-192.png" 
-              alt="Menu" 
-              style={{ 
-                height: '28px', 
-                width: '28px',
-                objectFit: 'contain',
-                display: 'block'
-              }} 
-            />
+        {artworkTrigger ? <span className="sr-only">Toggle navigation menu</span> : <>
+          <div className="relative">
+            <div className="w-9 h-9 rounded-lg bg-gradient-to-b from-toxic-400 to-toxic-700 flex items-center justify-center animate-glow-pulse">
+              <img src="/logo-192.png" alt="Menu" style={{ height: '28px', width: '28px', objectFit: 'contain', display: 'block' }} />
+            </div>
+            <div className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-radioactive-400 animate-pulse" />
           </div>
-          <div className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-radioactive-400 animate-pulse" />
-        </div>
-        <div className="text-left">
-          <h1 className="font-display font-black text-sm text-toxic-400 neon-text leading-none tracking-wide">PUKE TOWN</h1>
-          <p className="text-[8px] font-mono text-radioactive-400/70 leading-none mt-0.5">CASH LAB</p>
-        </div>
+          <div className="text-left">
+            <h1 className="font-display font-black text-sm text-toxic-400 neon-text leading-none tracking-wide">PUKE TOWN</h1>
+            <p className="text-[8px] font-mono text-radioactive-400/70 leading-none mt-0.5">CASH LAB</p>
+          </div>
+        </>}
       </button>
 
       {open && (
         <div
-          className="absolute top-[50px] left-0 z-[999] py-2 min-w-[220px] animate-fade-in"
+          className={`absolute ${artworkTrigger ? "top-full left-0" : "top-[50px] left-0"} z-[999] py-2 min-w-[220px] animate-fade-in`}
           style={{
             background: '#0f1f14',
             border: '2px solid #22c55e',
