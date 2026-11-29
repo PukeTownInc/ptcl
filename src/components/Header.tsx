@@ -93,7 +93,7 @@ export function Header({
           style={{ left: '73.0%', top: '50.5%', width: '8.5%', height: '8.0%', fontSize: 'clamp(8px, 1.6vw, 13px)', color: '#a8ff72', textShadow: '0 0 4px #39ff14' }}
           aria-label={`Withdrawable balance ${formatPP(withdrawablePP)}`}
         >
-          {formatPP(withdrawablePP)} PP
+          {formatPP(withdrawablePP)}
         </div>
         <div
           className="absolute flex items-center justify-center whitespace-nowrap font-mono font-black text-lime-300"
@@ -112,7 +112,7 @@ export function Header({
         </div>
         <div
           className="absolute overflow-hidden rounded-full"
-          style={{ left: '29.8%', top: '82.0%', width: '41.0%', height: '8.0%' }}
+          style={{ left: '29.8%', top: '80.5%', width: '41.0%', height: '8.0%' }}
           aria-label={`Level ${currentLevel}, ${xpIntoLevel} of ${XP_PER_LEVEL} XP`}
         >
           <div
@@ -126,7 +126,7 @@ export function Header({
         </div>
         <div
           className="absolute flex items-center justify-center whitespace-nowrap font-mono font-bold text-white"
-          style={{ left: '29.8%', top: '82.0%', width: '41.0%', height: '8.0%', fontSize: 'clamp(9px, 1.9vw, 15px)', textShadow: '0 1px 3px #000, 0 0 4px #000' }}
+          style={{ left: '29.8%', top: '80.5%', width: '41.0%', height: '8.0%', fontSize: 'clamp(9px, 1.9vw, 15px)', textShadow: '0 1px 3px #000, 0 0 4px #000' }}
         >
           {xpIntoLevel.toLocaleString()} / {XP_PER_LEVEL.toLocaleString()} XP
         </div>
