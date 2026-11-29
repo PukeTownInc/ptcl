@@ -98,7 +98,7 @@ export function Header({
         {/* XP level and progress, using the existing 1,000 XP level system */}
         <div
           className="absolute flex items-center font-black italic text-white"
-          style={{ left: '22.8%', top: '76.7%', width: '4.8%', height: '6.0%', fontSize: 'clamp(12px, 2.8vw, 23px)', color: '#c77dff', textShadow: '0 1px 4px #000, 0 0 6px rgba(180,90,255,.75)' }}
+          style={{ left: '22.8%', top: '77.5%', width: '4.8%', height: '6.0%', fontSize: 'clamp(12px, 2.8vw, 23px)', color: '#c77dff', textShadow: '0 1px 4px #000, 0 0 6px rgba(180,90,255,.75)' }}
         >
           {currentLevel}
         </div>
