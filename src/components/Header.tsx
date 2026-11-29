@@ -90,7 +90,7 @@ export function Header({
         {/* PP balance occupies the open black area; USD value is centred in the green-edged box */}
         <div
           className="absolute flex items-center justify-center whitespace-nowrap font-mono font-black text-lime-300"
-          style={{ left: '73.0%', top: '50.5%', width: '8.5%', height: '8.0%', fontSize: 'clamp(5px, 1.15vw, 10px)', color: '#a8ff72', textShadow: '0 0 4px #39ff14' }}
+          style={{ left: '73.0%', top: '50.5%', width: '8.5%', height: '8.0%', fontSize: 'clamp(7px, 1.5vw, 13px)', color: '#a8ff72', textShadow: '0 0 4px #39ff14' }}
           aria-label={`Withdrawable balance ${formatPP(withdrawablePP)} PP`}
         >
           {formatPP(withdrawablePP)} PP
@@ -132,7 +132,7 @@ export function Header({
         </div>
         <div
           className="absolute flex items-center justify-center whitespace-nowrap font-mono font-bold text-lime-300"
-          style={{ left: '82.5%', top: '78.1%', width: '14.5%', height: '5.4%', fontSize: 'clamp(6px, 1.35vw, 11px)', textShadow: '0 0 5px #39ff14' }}
+          style={{ left: '81.0%', top: '78.1%', width: '14.5%', height: '5.4%', fontSize: 'clamp(6px, 1.35vw, 11px)', textShadow: '0 0 5px #39ff14' }}
           aria-label={`${Math.round(xpProgress)} percent of current level complete`}
         >
           {Math.round(xpProgress)}%
