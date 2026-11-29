@@ -125,7 +125,7 @@ export function Header({
           />
         </div>
         <div
-          className="absolute flex items-center justify-center whitespace-nowrap font-mono font-bold text-white"
+          className="absolute flex items-center justify-center whitespace-nowrap font-mono font-bold text-purple-300"
           style={{ left: '29.8%', top: '80.5%', width: '41.0%', height: '8.0%', fontSize: 'clamp(9px, 1.9vw, 15px)', textShadow: '0 1px 3px #000, 0 0 4px #000' }}
         >
           {xpIntoLevel.toLocaleString()} / {XP_PER_LEVEL.toLocaleString()} XP
