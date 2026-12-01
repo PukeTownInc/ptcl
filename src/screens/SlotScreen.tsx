@@ -373,8 +373,8 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         <style>{`
           .pt-hazard-reveal { animation: ptHazardFlip .42s ease-in-out infinite alternate; filter: drop-shadow(0 0 9px #ffb52e); }
           @keyframes ptHazardFlip { from { transform: perspective(300px) rotateY(-12deg); } to { transform: perspective(300px) rotateY(12deg); } }
-          .pt-sticky-wild { outline: 2px solid #d8ff55; border-radius: 6px; box-shadow: inset 0 0 12px #9dff4b99, 0 0 10px #aaff36aa; animation: ptWildPulse 1.05s ease-in-out infinite alternate; }
-          .pt-expanded-wild { outline: 2px solid #eaff70; border-radius: 6px; box-shadow: inset 0 0 18px #baff35, 0 0 16px #aaff36; }
+          .pt-sticky-wild { animation: ptWildPulse 1.05s ease-in-out infinite alternate; }
+          .pt-expanded-wild { }
           @keyframes ptWildPulse { from { filter: brightness(1); } to { filter: brightness(1.45); } }
           .reel-strip-track {
             display: flex;
