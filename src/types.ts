@@ -138,6 +138,8 @@ export interface SpinResult {
   radiationSweepCount: number;
   bonusReelCount: number;
   hazardPositions: [number, number][];
+  stickyWildPositions: [number, number][];
+  expandedWildColumns: number[];
   potFull: boolean;
 }
 export interface WinLine {
