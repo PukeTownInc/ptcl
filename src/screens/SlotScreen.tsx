@@ -73,6 +73,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
     return init;
   });
   const [spinning, setSpinning] = useState(false);
+  const [spinButtonPressed, setSpinButtonPressed] = useState(false);
   const [lastResult, setLastResult] = useState<SpinResult | null>(null);
   const [winPositions, setWinPositions] = useState<Set<string>>(new Set());
   const [winPP, setWinPP] = useState(0);
@@ -377,12 +378,32 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         <button
           type="button"
           onClick={doSpin}
+          onPointerDown={() => setSpinButtonPressed(true)}
+          onPointerUp={() => setSpinButtonPressed(false)}
+          onPointerCancel={() => setSpinButtonPressed(false)}
+          onPointerLeave={() => setSpinButtonPressed(false)}
+          onBlur={() => setSpinButtonPressed(false)}
           disabled={!canSpin || spinning}
           aria-label={spinning ? 'Reels spinning' : 'Spin reels'}
           className="absolute z-30 disabled:opacity-60"
-          style={{ top: '60.3%', left: '36.7%', width: '26.6%', aspectRatio: '1 / 1' }}
+          style={{ top: '62.33756%', left: '36%', width: '28%', height: '11.45787%' }}
         >
-          <img src="/reels-button.png" alt="" className="w-full h-full object-contain" draggable={false} />
+          <img
+            src="/reels-button.png"
+            alt=""
+            draggable={false}
+            className="absolute pointer-events-none object-contain"
+            style={{
+              left: '2.36%',
+              top: '-26.9%',
+              width: '95.3%',
+              aspectRatio: '1 / 1',
+              transform: spinButtonPressed ? 'translateY(7px) scale(.985)' : 'translateY(0) scale(1)',
+              filter: spinButtonPressed ? 'brightness(.88)' : 'none',
+              transformOrigin: '50% 50%',
+              transition: 'transform 100ms cubic-bezier(.2,.75,.25,1), filter 100ms ease',
+            }}
+          />
           <span className="sr-only">{spinning ? 'Spinning' : 'Spin'}</span>
         </button>
 
