@@ -188,6 +188,16 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
       setReelPhases(['idle', 'idle', 'idle', 'idle', 'idle']);
       setLastResult(res);
       setStickyWildPositions(res.stickyWildPositions);
+      const specialTriggered = res.grid.flat().some((id) => id === 'wild' || id === 'hazard')
+        || res.scatterCount >= 3 || res.bonusReelCount >= 3
+        || (res.jackpot !== null) || res.radiationSweepCount >= 3;
+      if (specialTriggered && autoSpinRef.current) {
+        autoSpinRef.current = false;
+        setAutoSpin(false);
+        toast('info', 'AUTO SPIN PAUSED', 'A special feature has triggered');
+      }
+      if (res.bonusReelCount >= 3) toast('info', 'TOXIC BONUS', 'Board Game Coming Soon');
+      if (res.radiationSweepCount >= 3) toast('success', 'RADIATION SWEEP', 'Feature unlocked — game integration is still pending');
       let finalPP = res.totalPP;
       const hadPotAccel = isPotAccelActive(state);
       const hadHotStreak = isHotStreakActive(state);
