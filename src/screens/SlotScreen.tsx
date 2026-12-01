@@ -603,10 +603,6 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
           style={{ top: '76.1%', left: '77%', width: '19%', height: '21.2%' }}
         />
 
-        <div className="absolute z-40 left-1/2 -translate-x-1/2 bottom-[1.5%] rounded-full bg-black/75 border border-lime-400/50 px-3 py-1 text-[10px] sm:text-xs font-display text-lime-200 whitespace-nowrap">
-          {spinning ? 'SPINNING' : `${state.spinsRemaining + freeSpinsLeft} SPINS AVAILABLE`}
-          {winPP > 0 ? ` • +${formatPP(winPP)} PP` : ''}
-        </div>
       </div>
 
       <div className="max-w-[560px] mx-auto mt-3 space-y-3">
@@ -618,14 +614,6 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
           </div>
         )}
 
-        {winPP > 0 && !spinning && (
-          <div className="flex items-center justify-center text-center animate-pop">
-            <div>
-              <div className="font-display font-black text-2xl text-toxic-400 neon-text">+{formatPP(winPP)} Puke Points</div>
-              {lastResult && lastResult.wins.length > 0 && <div className="text-[10px] text-toxic-100/50 font-mono mt-1">{lastResult.wins.length} ways • {lastResult.wins.map((w) => SYMBOLS[w.symbols[0]].label).join(', ')}</div>}
-            </div>
-          </div>
-        )}
 
         {showHistory && <SpinHistory entries={spinHistory} />}
         {showPaytable && (
