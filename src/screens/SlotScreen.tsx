@@ -82,6 +82,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   const [adModal, setAdModal] = useState<null | { title: string; subtitle?: string; reward: string; onComplete: () => void }>(null);
   const [freeSpinsLeft, setFreeSpinsLeft] = useState(0);
   const [stickyWildPositions, setStickyWildPositions] = useState<[number, number][]>([]);
+  const [hazardRevealPositions, setHazardRevealPositions] = useState<[number, number][]>([]);
   const [activeWinIndex, setActiveWinIndex] = useState(0);
   const reelsRef = useRef<HTMLDivElement>(null);
   const [reelPhases, setReelPhases] = useState<ReelPhase[]>(['idle', 'idle', 'idle', 'idle', 'idle']);
@@ -141,11 +142,12 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
     setLastResult(null);
     setReelPhases(['spinning', 'spinning', 'spinning', 'spinning', 'spinning']);
     const result = engine.spin(stickyWildPositions);
+    setHazardRevealPositions(result.hazardPositions);
     // Each reel receives a moving 12-symbol strip: nine fillers followed by
     // the actual engine result. The final 3 symbols align when the reel stops.
     setSpinStrips(Array.from({ length: 5 }, (_, r) => [
       ...engine.randomReelStrip(9),
-      ...result.grid[r].slice(0, REEL_DISPLAY),
+      ...result.initialGrid[r].slice(0, REEL_DISPLAY),
     ]));
     // Match the source HTML's five-reel stop cadence in normal and Turbo modes.
     const baseDelay = turbo ? 175 : 610;
@@ -155,7 +157,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
       const t = setTimeout(() => {
         setGrid((prev) => {
           const next = [...prev];
-          next[r] = result.grid[r].slice(0, REEL_DISPLAY);
+          next[r] = result.initialGrid[r].slice(0, REEL_DISPLAY);
           return next;
         });
         setReelPhases((prev) => {
@@ -164,7 +166,18 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
           return next;
         });
         if (r === 4) {
-          setTimeout(() => finishSpin(result), landingDelay + 90);
+          setTimeout(() => {
+            if (result.hazardReveals.length > 0) {
+              // Keep the landed Hazard faces visible during the source HTML's 2.7s reveal.
+              setTimeout(() => {
+                setGrid(result.grid.map((reel) => [...reel]));
+                setHazardRevealPositions([]);
+                setTimeout(() => finishSpin(result), 90);
+              }, 2700);
+            } else {
+              finishSpin(result);
+            }
+          }, landingDelay + 90);
         }
       }, baseDelay + r * stagger);
       stopTimers.current.push(t);
@@ -331,6 +344,8 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         />
 
         <style>{`
+          .pt-hazard-reveal { animation: ptHazardFlip .42s ease-in-out infinite alternate; filter: drop-shadow(0 0 9px #ffb52e); }
+          @keyframes ptHazardFlip { from { transform: perspective(300px) rotateY(-12deg); } to { transform: perspective(300px) rotateY(12deg); } }
           .pt-sticky-wild { outline: 2px solid #d8ff55; border-radius: 6px; box-shadow: inset 0 0 12px #9dff4b99, 0 0 10px #aaff36aa; animation: ptWildPulse 1.05s ease-in-out infinite alternate; }
           .pt-expanded-wild { outline: 2px solid #eaff70; border-radius: 6px; box-shadow: inset 0 0 18px #baff35, 0 0 16px #aaff36; }
           @keyframes ptWildPulse { from { filter: brightness(1); } to { filter: brightness(1.45); } }
@@ -363,10 +378,11 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
                 const isWin = animateWin && winPositions.has(`${ri}-${row}`);
                 const isStickyWild = symId === 'wild' && !!lastResult?.stickyWildPositions.some(([c, r]) => c === ri && r === row);
                 const isExpandedWild = symId === 'wild' && !!lastResult?.expandedWildColumns.includes(ri);
+                const isHazardRevealing = symId === 'hazard' && hazardRevealPositions.some(([c, r]) => c === ri && r === row);
                 return (
                   <div key={row} className="flex-1 min-h-0 flex items-center justify-center p-[3%]">
                     <span
-                      className={`${isWin ? 'win-symbol-pop' : ''} ${isStickyWild ? 'pt-sticky-wild' : ''} ${isExpandedWild ? 'pt-expanded-wild' : ''}`}
+                      className={`${isWin ? 'win-symbol-pop' : ''} ${isStickyWild ? 'pt-sticky-wild' : ''} ${isExpandedWild ? 'pt-expanded-wild' : ''} ${isHazardRevealing ? 'pt-hazard-reveal' : ''}`}
                       style={{ filter: isWin ? 'drop-shadow(0 0 8px #39ff14)' : (isStickyWild || isExpandedWild) ? 'drop-shadow(0 0 7px #caff38)' : 'none', display: 'block', width: '100%', height: '100%' }}
                     >
                       {sym.image ? (
