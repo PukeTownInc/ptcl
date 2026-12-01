@@ -1,5 +1,5 @@
 import type { SlotSymbol, SpinResult, SymbolId, WinLine } from './types';
-import { JACKPOT_TYPES, JACKPOT_WEIGHTS, REEL_COUNT, ROW_COUNT, SYMBOLS } from './constants';
+import { REEL_COUNT, ROW_COUNT, SYMBOLS } from './constants';
 
 const REGULAR_IDS: SymbolId[] = [
   'cashlab', 'beetle', 'wastepit', 'toxiccloud', 'puke', 'slime', 'sneeze', 'tp', 'pill', 'germ',
@@ -72,13 +72,10 @@ function countScatters(grid: SymbolId[][]): number {
   return c;
 }
 
-function pickJackpot(): { type: 'mini' | 'minor' | 'major' | 'grand'; amount: number } | null {
-  let r = Math.random() * JACKPOT_WEIGHTS.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < JACKPOT_TYPES.length; i++) {
-    r -= JACKPOT_WEIGHTS[i];
-    if (r <= 0) return JACKPOT_TYPES[i];
-  }
-  return JACKPOT_TYPES[0];
+function pickJackpot(): { type: 'mini' | 'minor' | 'major' | 'grand'; amount: number } {
+  const amount = 30 + Math.floor(Math.random() * 271);
+  const type = amount < 90 ? 'mini' : amount < 170 ? 'minor' : amount < 240 ? 'major' : 'grand';
+  return { type, amount };
 }
 
 export function spin(): SpinResult {
@@ -104,26 +101,8 @@ export function spin(): SpinResult {
     freeSpinsAwarded = scatterCount >= 5 ? 15 : scatterCount >= 4 ? 10 : 6;
   }
 
-  // Bonus symbol: appears on 3+ reels → random reward
-  let bonusCount = 0;
-  for (let r = 0; r < REEL_COUNT; r++) {
-    if (grid[r].some((s) => s === 'bonus')) bonusCount++;
-  }
-  if (bonusCount >= 3) {
-    const roll = Math.random();
-    if (roll < 0.45) {
-      bonusAwarded = 10 + Math.floor(Math.random() * 31); // 10-40 Puke Points
-      totalPP += bonusAwarded;
-    } else if (roll < 0.75) {
-      freeSpinsAwarded += 3 + Math.floor(Math.random() * 6); // 3-8 spins
-    } else {
-      // multiplier applied as bonus Puke Points = 1.5x–2.5x of current wins
-      const mult = 1.5 + Math.random() * 1;
-      const bonus = Math.round(totalPP * mult);
-      bonusAwarded = bonus;
-      totalPP += bonus;
-    }
-  }
+  // Toxic Bonus is a feature trigger only in the source HTML.
+  // It does not grant an additional PP, spins, or multiplier.
 
   // Hazard mystery symbol: all hazard symbols on grid reveal same random regular symbol
   let hazardPositions: [number, number][] = [];
@@ -133,10 +112,9 @@ export function spin(): SpinResult {
     for (const [r, row] of hazardPositions) grid[r][row] = reveal;
     // re-evaluate after reveal, replacing the original wins
     const revealedWins = evaluateWays(grid);
-    const bonusPPSoFar = bonusAwarded ?? 0;
     wins.length = 0;
     wins.push(...revealedWins);
-    totalPP = wins.reduce((s, w) => s + w.pp, 0) + bonusPPSoFar;
+    totalPP = wins.reduce((s, w) => s + w.pp, 0);
   }
 
   // Jackpot symbol: 3+ on grid triggers jackpot
