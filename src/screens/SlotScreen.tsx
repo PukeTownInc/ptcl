@@ -388,14 +388,14 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
           @keyframes ptWildPulse { from { filter: brightness(1); } to { filter: brightness(1.45); } }
           .pt-reel-overlay { position:absolute; inset:0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:1.15%; padding:.65%; border-radius:10px; background:#03080512; pointer-events:none; }
           .pt-reel-col { position:relative; min-width:0; display:grid; grid-template-rows:repeat(3,minmax(0,1fr)); gap:3.5%; padding:2%; border:1px solid #a6ff3b88; border-radius:7px; background:linear-gradient(90deg,#071006d9,#071006ad,#071006d9); box-shadow:inset 0 0 13px #8cff2633,0 0 7px #8cff2620; overflow:hidden; }
-          .pt-reel-cell { display:flex; align-items:center; justify-content:center; min-height:0; overflow:hidden; border-radius:5px; border:1px solid #b6ff4350; background:linear-gradient(145deg,#1a2b10d9,#020603e8 60%,#17270cdd); }
+          .pt-reel-cell { display:flex; align-items:center; justify-content:center; min-height:0; overflow:hidden; border-radius:5px; border:1px solid #b6ff4350; background:linear-gradient(145deg,#14220d 0%,#020603 60%,#101d08 100%); isolation:isolate; }
           .pt-reel-cell img { display:block; width:100%; height:106.09137%; object-fit:contain; pointer-events:none; user-select:none; }
-          .reel-strip-track { position:absolute; top:0; left:0; right:0; height:400%; display:grid; grid-template-rows:repeat(12,minmax(0,1fr)); gap:1.15%; padding:2%; will-change:transform; animation:ptReelStripRoll var(--reel-speed,.34s) linear infinite; filter:blur(1.15px) brightness(1.12); }
+          .reel-strip-track { position:absolute; top:0; left:0; right:0; height:400%; display:grid; grid-template-rows:repeat(12,minmax(0,1fr)); gap:1.15%; padding:2%; will-change:transform; transform:translate3d(0,0,0); backface-visibility:hidden; animation:ptReelStripRoll var(--reel-speed,.34s) linear infinite; }
           .reel-strip-track > .pt-reel-cell { min-height:0; height:100%; }
           .reel-strip-moving { animation:ptReelStripRoll var(--reel-speed,.34s) linear infinite; }
-          .reel-strip-landed { animation:none !important; transform:translateY(-75%); transition:transform 360ms cubic-bezier(.16,.72,.22,1),filter .2s ease; filter:blur(0) brightness(1.12); }
+          .reel-strip-landed { animation:none !important; transform:translate3d(0,-75%,0); transition:transform 360ms cubic-bezier(.16,.72,.22,1); }
           .pt-reel-col.reel-spinning { padding:0; gap:0; border-color:#a6ff3bcc; box-shadow:inset 0 0 18px #8cff2655,0 0 10px #8cff2638; }
-          .pt-reel-col.reel-stopped .reel-strip-track { filter:blur(0) brightness(1.08); }
+          
           .pt-win-trace { position:absolute; inset:0; width:100%; height:100%; z-index:8; pointer-events:none; overflow:visible; }
           .pt-win-trace path { fill:none; stroke:#c8ff45; stroke-width:5; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:1200; stroke-dashoffset:1200; animation:ptTraceWin 1.05s ease-out forwards; filter:drop-shadow(0 0 5px #baff32) drop-shadow(0 0 12px #74ff24); }
           @keyframes ptTraceWin { to { stroke-dashoffset:0; } }
@@ -408,7 +408,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
           @media(prefers-reduced-motion:reduce){.pt-win-trace path,.pt-win-symbol,.pt-expanded-wild,.pt-sticky-wild{animation:none!important;stroke-dashoffset:0!important}}
           @keyframes ptReelStripRoll {
             from { transform: translateY(0); }
-            to { transform: translateY(-75%); }
+            to { transform: translate3d(0,-75%,0); }
           }
         `}</style>
         {/* Live five-reel game overlay */}
@@ -448,7 +448,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
                       className={`reel-strip-track ${phase === 'stopped' ? 'reel-strip-landed' : 'reel-strip-moving'}`}
                       style={{ animationDuration: `${0.29 + ri * 0.035}s` }}
                     >
-                      {(spinStrips[ri] ?? [...engine.randomReelStrip(9), ...reel]).map((symId, row) => renderSymbol(symId, row))}
+                      {(spinStrips[ri] ?? reel).map((symId, row) => renderSymbol(symId, row))}
                     </div>
                   ) : reel.map((symId, row) => renderSymbol(symId, row, true))}
                 </div>
