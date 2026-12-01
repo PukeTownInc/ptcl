@@ -38,6 +38,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   const [lastResult, setLastResult] = useState<SpinResult | null>(null);
   const [winPositions, setWinPositions] = useState<Set<string>>(new Set());
   const [winPaths, setWinPaths] = useState<[number, number][][]>([]);
+  const [winTraceDs, setWinTraceDs] = useState<string[]>([]);
   const [winPP, setWinPP] = useState(0);
   const [showWinToast, setShowWinToast] = useState(false);
   const [showJackpot, setShowJackpot] = useState<{ type: string; amount: number } | null>(null);
@@ -67,6 +68,20 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
       stopTimers.current.forEach(clearTimeout);
     };
   }, []);
+
+  useEffect(() => {
+    const root = reelsRef.current;
+    if (!root || spinning || winPaths.length === 0) { setWinTraceDs([]); return; }
+    const bounds = root.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    const paths = winPaths.map((route) => route.map(([col, row]) => {
+      const cell = root.querySelector<HTMLElement>(`[data-reel-cell="${col}-${row}"]`);
+      if (!cell) return null;
+      const rect = cell.getBoundingClientRect();
+      return [((rect.left + rect.width / 2 - bounds.left) / bounds.width) * 500, ((rect.top + rect.height / 2 - bounds.top) / bounds.height) * 300] as const;
+    }).filter((point): point is readonly [number, number] => point !== null));
+    setWinTraceDs(paths.filter((points) => points.length > 1).map((points) => points.map(([x,y],i) => `${i ? 'L' : 'M'}${x} ${y}`).join(' ')));
+  }, [winPaths, spinning, grid, reelPhases]);
 
   useEffect(() => {
     if (!state.potAccelUntil) return;
@@ -371,29 +386,26 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
           .pt-sticky-wild { animation: ptWildPulse 1.05s ease-in-out infinite alternate; }
           .pt-expanded-wild { }
           @keyframes ptWildPulse { from { filter: brightness(1); } to { filter: brightness(1.45); } }
-          .reel-strip-track {
-            display: flex;
-            flex-direction: column;
-            height: 400%;
-            flex: 0 0 400%;
-            animation-name: ptReelStripRoll;
-            animation-timing-function: linear;
-            animation-iteration-count: infinite;
-            will-change: transform;
-          }
-          .reel-strip-track > div { flex: 1 1 0; min-height: 0; }
-          .reel-strip-moving { animation: ptReelStripRoll var(--reel-speed, .35s) linear infinite; }
-          .reel-strip-landed { animation: none !important; transform: translateY(-75%); transition: transform 360ms cubic-bezier(.16,.78,.22,1); }
+          .pt-reel-overlay { position:absolute; inset:0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:1.15%; padding:.65%; border-radius:10px; background:#03080512; pointer-events:none; }
+          .pt-reel-col { position:relative; min-width:0; display:grid; grid-template-rows:repeat(3,minmax(0,1fr)); gap:3.5%; padding:2%; border:1px solid #a6ff3b88; border-radius:7px; background:linear-gradient(90deg,#071006d9,#071006ad,#071006d9); box-shadow:inset 0 0 13px #8cff2633,0 0 7px #8cff2620; overflow:hidden; }
+          .pt-reel-cell { display:flex; align-items:center; justify-content:center; min-height:0; overflow:hidden; border-radius:5px; border:1px solid #b6ff4350; background:linear-gradient(145deg,#1a2b10d9,#020603e8 60%,#17270cdd); }
+          .pt-reel-cell img { display:block; width:100%; height:106.09137%; object-fit:contain; pointer-events:none; user-select:none; }
+          .reel-strip-track { position:absolute; top:0; left:0; right:0; height:400%; display:grid; grid-template-rows:repeat(12,minmax(0,1fr)); gap:1.15%; padding:2%; will-change:transform; animation:ptReelStripRoll var(--reel-speed,.34s) linear infinite; filter:blur(1.15px) brightness(1.12); }
+          .reel-strip-track > .pt-reel-cell { min-height:0; height:100%; }
+          .reel-strip-moving { animation:ptReelStripRoll var(--reel-speed,.34s) linear infinite; }
+          .reel-strip-landed { animation:none !important; transform:translateY(-66.666666%); transition:transform 360ms cubic-bezier(.16,.72,.22,1),filter .2s ease; filter:blur(0) brightness(1.12); }
+          .pt-reel-col.reel-spinning { padding:0; gap:0; border-color:#a6ff3bcc; box-shadow:inset 0 0 18px #8cff2655,0 0 10px #8cff2638; }
+          .pt-reel-col.reel-stopped .reel-strip-track { filter:blur(0) brightness(1.08); }
           .pt-win-trace { position:absolute; inset:0; width:100%; height:100%; z-index:8; pointer-events:none; overflow:visible; }
-          .pt-win-trace path { fill:none; stroke:#c8ff45; stroke-width:5; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:520; stroke-dashoffset:520; animation:ptTraceWin 700ms cubic-bezier(.2,.75,.25,1) forwards; filter:drop-shadow(0 0 5px #baff32) drop-shadow(0 0 13px #74ff24); }
+          .pt-win-trace path { fill:none; stroke:#c8ff45; stroke-width:5; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:1200; stroke-dashoffset:1200; animation:ptTraceWin 1.05s ease-out forwards; filter:drop-shadow(0 0 5px #baff32) drop-shadow(0 0 12px #74ff24); }
           @keyframes ptTraceWin { to { stroke-dashoffset:0; } }
-          .pt-win-symbol { animation:ptWinPulse 700ms ease-in-out 2 both; }
-          @keyframes ptWinPulse { 0%,100%{filter:brightness(1);transform:scale(1)} 35%{filter:brightness(1.9);transform:scale(1.09)} 65%{filter:brightness(1.35);transform:scale(1.025)} }
+          .pt-reel-cell.pt-win-symbol { border-color:#f5ff68; box-shadow:inset 0 0 16px #91ff4b,0 0 14px #d7ff37; animation:ptWinPulse .55s infinite alternate; }
+          @keyframes ptWinPulse { from{filter:brightness(1)} to{filter:brightness(1.8)} }
           .pt-sticky-wild { animation:ptWildHold 1.05s ease-in-out infinite alternate; }
           .pt-expanded-wild { animation:ptWildColumnPop .82s cubic-bezier(.15,.85,.25,1) both; }
           @keyframes ptWildHold { from{filter:brightness(1)} to{filter:brightness(1.45)} }
           @keyframes ptWildColumnPop { 0%{opacity:.35;transform:scale(.55) rotate(-12deg);filter:brightness(1)} 55%{opacity:1;transform:scale(1.2) rotate(4deg);filter:brightness(2.1)} 100%{opacity:1;transform:scale(1) rotate(0);filter:brightness(1.25)} }
-          @media(prefers-reduced-motion:reduce){.pt-win-trace path,.pt-win-symbol,.pt-expanded-wild,.pt-sticky-wild,}
+          @media(prefers-reduced-motion:reduce){.pt-win-trace path,.pt-win-symbol,.pt-expanded-wild,.pt-sticky-wild{animation:none!important;stroke-dashoffset:0!important}}
           @keyframes ptReelStripRoll {
             from { transform: translateY(0); }
             to { transform: translateY(-75%); }
@@ -402,9 +414,9 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         {/* Live five-reel game overlay */}
         <div
           className="absolute z-10"
-          style={{ top: '39.2%', left: '9.5%', width: '81%', height: '22.1%' }}
+          style={{ top: '39.31574%', left: '10.2%', width: '79.7%', height: '21.00609%' }}
         >
-          <div ref={reelsRef} className="grid grid-cols-5 gap-0 h-full">
+          <div ref={reelsRef} className="pt-reel-overlay h-full">
             {grid.map((reel, ri) => {
               const phase = reelPhases[ri];
               const renderSymbol = (symId: SymbolId, row: number, animateWin = false) => {
@@ -414,10 +426,10 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
                 const isExpandedWild = symId === 'wild' && !!lastResult?.expandedWildColumns.includes(ri);
                 const isHazardRevealing = symId === 'hazard' && hazardRevealPositions.some(([c, r]) => c === ri && r === row);
                 return (
-                  <div key={row} className="flex-1 min-h-0 flex items-center justify-center p-[3%]">
+                  <div key={row} data-reel-cell={`${ri}-${row}`} className={`pt-reel-cell ${isWin ? 'pt-win-symbol' : ''}`}>
                     <span
-                      className={`${isWin ? 'pt-win-symbol' : ''} ${isStickyWild ? 'pt-sticky-wild' : ''} ${isExpandedWild ? 'pt-expanded-wild' : ''} ${isHazardRevealing ? 'pt-hazard-reveal' : ''}`}
-                      style={{ filter: isWin ? 'drop-shadow(0 0 8px #39ff14)' : 'none', display: 'block', width: '100%', height: '100%', animationDelay: isExpandedWild ? `${row * 110}ms` : undefined }}
+                      className={`${isStickyWild ? 'pt-sticky-wild' : ''} ${isExpandedWild ? 'pt-expanded-wild' : ''} ${isHazardRevealing ? 'pt-hazard-reveal' : ''}`}
+                      style={{ filter: 'none', display: 'block', width: '100%', height: '100%', animationDelay: isExpandedWild ? `${row * 110}ms` : undefined }}
                     >
                       {sym.image ? (
                         <img src={sym.image} alt={sym.label} className="w-full h-full object-contain" style={{ background: 'transparent', display: 'block' }} />
@@ -429,7 +441,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
               return (
                 <div
                   key={ri}
-                  className={`relative flex flex-col overflow-hidden ${phase === 'spinning' ? 'reel-spinning' : ''} ${phase === 'stopped' ? 'reel-stopped' : ''}`}
+                  className={`pt-reel-col ${phase === 'spinning' ? 'reel-spinning' : ''} ${phase === 'stopped' ? 'reel-stopped' : ''}`}
                 >
                   {phase !== 'idle' ? (
                     <div
@@ -445,9 +457,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
           </div>
           {winPaths.length > 0 && !spinning && (
             <svg className="pt-win-trace" viewBox="0 0 500 300" preserveAspectRatio="none" aria-hidden="true">
-              {winPaths.map((path, index) => (
-                <path key={index} d={path.map(([col, row], point) => `${point ? 'L' : 'M'}${col * 100 + 50} ${row * 100 + 50}`).join(' ')} style={{ animationDelay: `${index * 420}ms` }} />
-              ))}
+              {winTraceDs.map((d, index) => <path key={index} d={d} style={{ animationDelay: `${index * 420}ms` }} />)}
             </svg>
           )}
         </div>
