@@ -8,6 +8,7 @@ import { isHotStreakActive, isPotAccelActive } from '../useGameState';
 import { useToast } from '../components/Toast';
 import { AdModal } from '../components/AdModal';
 import { SpinWheelModal, type WheelResult } from '../components/SpinWheelModal';
+import { RadiationSweepScreen } from '../components/RadiationSweepScreen';
 
 const REEL_DISPLAY = 3;
 type ReelPhase = 'idle' | 'spinning' | 'stopped';
@@ -78,6 +79,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   const [winPositions, setWinPositions] = useState<Set<string>>(new Set());
   const [winPP, setWinPP] = useState(0);
   const [showJackpot, setShowJackpot] = useState<string | null>(null);
+  const [showRadiationSweep, setShowRadiationSweep] = useState(false);
   const [showDoubleUp, setShowDoubleUp] = useState(false);
   const [adModal, setAdModal] = useState<null | { title: string; subtitle?: string; reward: string; onComplete: () => void }>(null);
   const [freeSpinsLeft, setFreeSpinsLeft] = useState(0);
@@ -212,7 +214,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         toast('info', 'AUTO SPIN PAUSED', 'A special feature has triggered');
       }
       if (res.bonusReelCount >= 3) toast('info', 'TOXIC BONUS', 'Board Game Coming Soon');
-      if (res.radiationSweepCount >= 3) toast('success', 'RADIATION SWEEP', 'Feature unlocked — game integration is still pending');
+      if (res.radiationSweepCount >= 3) setShowRadiationSweep(true);
       let finalPP = res.totalPP;
       const hadPotAccel = isPotAccelActive(state);
       const hadHotStreak = isHotStreakActive(state);
@@ -364,6 +366,13 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
       return;
     }
     doSpin();
+  };
+
+  const handleRadiationSweepBank = (rewards: { pp: number; spins: number; xp: number }) => {
+    if (rewards.pp > 0) actions.addPP(rewards.pp);
+    if (rewards.spins > 0) actions.addSpins(rewards.spins);
+    if (rewards.xp > 0) actions.addXP(rewards.xp, false);
+    toast('success', 'RADIATION SWEEP LOOT BANKED', `+${rewards.pp} PP · +${rewards.spins} spins · +${rewards.xp} XP`);
   };
 
   return (
@@ -769,6 +778,12 @@ function SpinHistory({ entries }: { entries: any[] }) {
             })
           )}
         </div>
+      )}
+      {showRadiationSweep && (
+        <RadiationSweepScreen
+          onClose={() => setShowRadiationSweep(false)}
+          onBank={handleRadiationSweepBank}
+        />
       )}
     </div>
   );
