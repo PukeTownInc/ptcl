@@ -80,7 +80,6 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   const [showJackpot, setShowJackpot] = useState<string | null>(null);
   const [showDoubleUp, setShowDoubleUp] = useState(false);
   const [adModal, setAdModal] = useState<null | { title: string; subtitle?: string; reward: string; onComplete: () => void }>(null);
-  const [showSpinAdNotice, setShowSpinAdNotice] = useState(false);
   const [freeSpinsLeft, setFreeSpinsLeft] = useState(0);
   const [activeWinIndex, setActiveWinIndex] = useState(0);
   const reelsRef = useRef<HTMLDivElement>(null);
@@ -291,8 +290,21 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   };
 
   const handleWatchAd = () => {
-    if (state.spinsRemaining + freeSpinsLeft > 0 || spinning) return;
-    setShowSpinAdNotice(true);
+    if (spinning) return;
+    if (state.spinsRemaining > 0 || freeSpinsLeft > 0) {
+      toast('info', 'TWISTS STILL AVAILABLE', 'Watch Ad is available when your Toxic Twists are empty');
+      return;
+    }
+    setAdModal({
+      title: 'Mystery Goop Vat',
+      subtitle: 'Absorb radiation to crack open a random sludge barrel',
+      reward: '+15 to +25 Toxic Twists',
+      onComplete: () => {
+        const got = actions.openMysteryPack();
+        actions.watchAd();
+        toast('success', 'BARREL OPENED!', `+${got} Toxic Twists contaminated!`);
+      },
+    });
   };
 
   const handleUseFreeSpin = () => {
@@ -383,7 +395,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
           disabled={state.spinsRemaining + freeSpinsLeft > 0 || spinning}
           aria-label="Watch an advert to receive 15 to 25 spins"
           className="absolute z-20 disabled:opacity-50"
-          style={{ top: '62.4%', left: '5.5%', width: '27%', height: '8.9%' }}
+          style={{ top: '68.2%', left: '5.5%', width: '27%', height: '8.9%' }}
         />
 
         {/* Dedicated Spin artwork overlay */}
@@ -593,105 +605,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         reward={adModal?.reward ?? ''}
       />
 
-      {showSpinAdNotice && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="spin-ad-title">
-          <div className="grunge-panel neon-border-purple w-full max-w-sm overflow-hidden">
-            <div className="flex items-center justify-between px-4 py-3 bg-purple-500/10 border-b border-purple-500/30">
-              <span className="font-display font-bold text-purple-300 uppercase text-sm">Puke Town Rewarded Ad</span>
-              <button type="button" onClick={() => setShowSpinAdNotice(false)} className="p-1 text-toxic-200 hover:text-white" aria-label="Close advert panel">✕</button>
-            </div>
-            <div className="p-6 text-center">
-              <h2 id="spin-ad-title" className="font-display font-black text-2xl text-purple-200">FREE SPINS</h2>
-              <p className="mt-3 text-sm text-toxic-100/80">Watch a rewarded advert to receive 15–25 Toxic Twists.</p>
-              <div className="mt-5 rounded-lg border border-purple-500/40 bg-black/60 p-4 text-sm text-toxic-100/70">
-                Rewarded advertising is not connected yet. No advert can be played and no spins will be added until the ad provider is integrated.
-              </div>
-              <button type="button" onClick={() => setShowSpinAdNotice(false)} className="toxic-btn w-full mt-5 py-3">CLOSE</button>
-            </div>
-          </div>
-        </div>
-      )
-    </div>
-  );
 }
-
-function SpinHistory({ entries }: { entries: any[] }) {
-  const [open, setOpen] = useState(true);
-  return (
-    <div className="grunge-panel overflow-hidden">
-      <button onClick={() => setOpen((o) => !o)} className="w-full px-4 py-3 flex items-center justify-between hover:bg-toxic-500/5">
-        <span className="font-display font-bold text-sm text-toxic-300 flex items-center gap-2"><History size={16} /> Contamination Log</span>
-        <span className="text-toxic-100/40 text-xs">{open ? 'Hide' : 'Reveal'}</span>
-      </button>
-      {open && (
-        <div className="px-3 pb-3 space-y-1 max-h-64 overflow-y-auto">
-          {entries.length === 0 ? (
-            <p className="text-[11px] text-toxic-100/30 font-mono text-center py-4">No contamination yet — start the infection!</p>
-          ) : (
-            entries.map((entry, i) => {
-              if (entry.kind === 'spin') {
-                return (
-                  <div key={i} className={`flex items-center justify-between px-2 py-1.5 rounded ${entry.multiplied ? 'bg-radioactive-500/10 border border-radioactive-600/30' : 'bg-ink-700/40'}`}>
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="text-[10px] font-mono text-toxic-100/30 shrink-0">#{entries.length - i}</span>
-                      {entry.pp > 0 && entry.symbols.length > 0 ? (
-                        <span className="flex items-center gap-1">
-                          {entry.symbols.map((symId: string, idx: number) => (
-                            <HistorySymbolIcon key={idx} symId={symId as SymbolId} />
-                          ))}
-                          {entry.multiplied && entry.multiplier && (
-                            <span className="text-radioactive-400 text-[10px] font-bold font-mono px-1 py-0.5 rounded bg-radioactive-500/15 border border-radioactive-600/30">
-                              ☢️ {entry.multiplier}
-                            </span>
-                          )}
-                        </span>
-                      ) : (
-                        <span className="text-[11px] font-mono text-toxic-100/30">No contamination</span>
-                      )}
-                    </div>
-                    <span className={`font-mono text-sm tabular-nums ${entry.multiplied ? 'text-radioactive-400 font-bold' : 'text-toxic-300'}`}>+{formatPP(entry.pp)}</span>
-                  </div>
-                );
-              } else if (entry.kind === 'double') {
-                return (
-                  <div key={i} className="flex items-center justify-between px-2 py-1.5 rounded bg-toxic-500/10 border border-toxic-500/30">
-                    <span className="text-sm font-mono text-toxic-400">☢️ DOUBLED!</span>
-                    <span className="font-mono text-sm text-toxic-400 font-bold tabular-nums">+{formatPP(entry.pp)}</span>
-                  </div>
-                );
-              } else if (entry.kind === 'half') {
-                return (
-                  <div key={i} className="flex items-center justify-between px-2 py-1.5 rounded bg-hazard-amber/10 border border-hazard-amber/30">
-                    <span className="text-sm font-mono text-hazard-amber">⚠️ HALVED</span>
-                    <span className="font-mono text-sm text-hazard-amber tabular-nums">+{formatPP(entry.pp)}</span>
-                  </div>
-                );
-              } else if (entry.kind === 'safe') {
-                return (
-                  <div key={i} className="flex items-center justify-between px-2 py-1.5 rounded bg-radioactive-500/10 border border-radioactive-600/30">
-                    <span className="text-sm font-mono text-radioactive-400">☣️ SECURED</span>
-                    <span className="font-mono text-sm text-radioactive-400 tabular-nums">+{formatPP(entry.pp)}</span>
-                  </div>
-                );
-              } else if (entry.kind === 'forfeit') {
-                return (
-                  <div key={i} className="flex items-center justify-between px-2 py-1.5 rounded bg-red-900/20 border border-red-800/30">
-                    <span className="text-sm font-mono text-red-400">☣️ FORFEITED</span>
-                    <span className="font-mono text-sm text-red-400">— 0 —</span>
-                  </div>
-                );
-              } else {
-                return (
-                  <div key={i} className="flex items-center justify-between px-2 py-1.5 rounded bg-red-900/20 border border-red-800/30">
-                    <span className="text-sm font-mono text-red-400">☠️ SPILLED</span>
-                    <span className="font-mono text-sm text-red-400">— 0 —</span>
-                  </div>
-                );
-              }
-            })
-          )}
-        </div>
-      )}
     </div>
   );
 }
