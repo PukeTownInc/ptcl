@@ -204,3 +204,27 @@
   0%   { transform: translate(-50%, -50%) scale(1); opacity: 1; }
   100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(0.3); opacity: 0; }
 }
+
+/* Moving reel strips stop with the final three engine-result symbols aligned. */
+.reel-strip-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 400%;
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+}
+.reel-strip-moving {
+  animation: reelStripTravel 0.3s linear infinite;
+  animation-duration: inherit;
+}
+@keyframes reelStripTravel {
+  from { transform: translateY(0); }
+  to { transform: translateY(-75%); }
+}
+.reel-strip-landed {
+  transform: translateY(-75%);
+  transition: transform 0.36s cubic-bezier(0.25, 1.5, 0.5, 1);
+}
