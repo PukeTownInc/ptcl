@@ -5,7 +5,7 @@ const REGULAR_IDS: SymbolId[] = [
   'cashlab', 'beetle', 'wastepit', 'toxiccloud', 'puke', 'slime', 'sneeze', 'tp', 'pill', 'germ',
   'beaker', 'vomit', 'toxic', 'barrel', 'warn', 'rich',
 ];
-const SPECIAL_IDS: SymbolId[] = ['wild', 'scatter', 'bonus', 'hazard', 'radiationSweep'];
+const SPECIAL_IDS: SymbolId[] = ['wild', 'scatter', 'bonus', 'hazard', 'radiationSweep', 'jackpot'];
 
 const ALL_IDS = [...REGULAR_IDS, ...SPECIAL_IDS];
 const TOTAL_WEIGHT = ALL_IDS.reduce((s, id) => s + SYMBOLS[id].weight, 0);
@@ -160,6 +160,9 @@ export function spin(): SpinResult {
     freeSpinsAwarded,
     bonusAwarded,
     scatterCount,
+    radiationSweepCount: grid.flat().filter((id) => id === 'radiationSweep').length,
+    bonusReelCount: grid.filter((reel) => reel.includes('bonus')).length,
+    hazardPositions,
     potFull: false,
   };
 }
