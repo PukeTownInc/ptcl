@@ -150,4 +150,5 @@ export interface WinLine {
   xp: number;
   count: number;
   positions: [number, number][];
+  paths?: [number, number][][];
 }
