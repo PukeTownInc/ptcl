@@ -199,7 +199,14 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         toast('info', 'AUTO SPIN PAUSED', 'A special feature has triggered');
       }
       if (res.bonusReelCount >= 3) toast('info', 'TOXIC BONUS', 'Board Game Coming Soon');
-      if (res.radiationSweepCount >= 3) setShowRadiationSweep(true);
+      if (res.radiationSweepCount >= 3) {
+        // Let every staggered winning path finish drawing before the feature modal covers the reels.
+        const winningPaths = res.wins.flatMap((win) => win.paths?.length ? win.paths : [win.positions]);
+        const winAnimationMs = winningPaths.length > 0
+          ? (winningPaths.length - 1) * 420 + 1050
+          : 0;
+        setTimeout(() => setShowRadiationSweep(true), winAnimationMs + 180);
+      }
       let finalPP = res.totalPP;
       const hadPotAccel = isPotAccelActive(state);
       const hadHotStreak = isHotStreakActive(state);
@@ -399,7 +406,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
           .pt-win-trace { position:absolute; inset:0; width:100%; height:100%; z-index:8; pointer-events:none; overflow:visible; }
           .pt-win-trace path { fill:none; stroke:#c8ff45; stroke-width:5; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:1200; stroke-dashoffset:1200; animation:ptTraceWin 1.05s ease-out forwards; filter:drop-shadow(0 0 5px #baff32) drop-shadow(0 0 12px #74ff24); }
           @keyframes ptTraceWin { to { stroke-dashoffset:0; } }
-          .pt-reel-cell.pt-win-symbol { border-color:#f5ff68; box-shadow:inset 0 0 16px #91ff4b,0 0 14px #d7ff37; animation:ptWinPulse .55s infinite alternate; }
+          .pt-reel-cell.pt-win-symbol { border-color:#f5ff68; box-shadow:inset 0 0 16px #91ff4b,0 0 14px #d7ff37; animation:ptWinPulse .55s ease-in-out 2 alternate both; }
           @keyframes ptWinPulse { from{filter:brightness(1)} to{filter:brightness(1.8)} }
           .pt-sticky-wild { animation:ptWildHold 1.05s ease-in-out infinite alternate; }
           .pt-expanded-wild { animation:ptWildColumnPop .82s cubic-bezier(.15,.85,.25,1) both; }
