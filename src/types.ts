@@ -135,6 +135,9 @@ export interface SpinResult {
   freeSpinsAwarded: number;
   bonusAwarded: number | null;
   scatterCount: number;
+  radiationSweepCount: number;
+  bonusReelCount: number;
+  hazardPositions: [number, number][];
   potFull: boolean;
 }
 export interface WinLine {
