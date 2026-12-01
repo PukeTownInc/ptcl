@@ -418,18 +418,44 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
           <span className="sr-only">{spinning ? 'Spinning' : 'Spin'}</span>
         </button>
 
-        {/* Auto-spin control */}
-        <button
-          type="button"
-          onClick={toggleAutoSpin}
-          aria-label={autoSpin ? 'Stop auto spin' : 'Start auto spin'}
-          aria-pressed={autoSpin}
-          className="absolute z-20"
-          style={{ top: '62.4%', left: '67.5%', width: '27%', height: '8.9%' }}
+        {/* Auto-spin panel: dimensions and button styling matched to the source HTML */}
+        <div
+          className="absolute z-20 flex items-center justify-center box-border"
+          style={{
+            left: '66%',
+            top: '62.92107%',
+            width: '28.1%',
+            height: '8.38122%',
+            padding: '4px',
+            background: '#020503',
+            border: '1px solid rgba(88,255,30,.18)',
+            borderRadius: '8px',
+            boxShadow: 'inset 0 0 8px rgba(0,0,0,.85)',
+          }}
         >
-          <span className="sr-only">{autoSpin ? 'Auto spin on' : 'Auto spin off'}</span>
-          {autoSpin && <span className="absolute inset-0 flex items-center justify-center rounded-xl border-2 border-lime-300/80 bg-black/90 text-lime-300 font-display font-black text-sm shadow-[0_0_18px_#39ff14] pointer-events-none">AUTO SPIN: ON</span>}
-        </button>
+          <button
+            type="button"
+            onClick={toggleAutoSpin}
+            aria-label={autoSpin ? 'Stop auto spin' : 'Start auto spin'}
+            aria-pressed={autoSpin}
+            className="box-border cursor-pointer"
+            style={{
+              width: '100%',
+              height: '106.09137%',
+              border: '1px solid #8bff2d',
+              borderRadius: '7px',
+              background: 'linear-gradient(135deg,#102500,#2b6500 55%,#0a1900)',
+              color: '#eaffcf',
+              fontWeight: 900,
+              fontSize: 'clamp(10px,2.2vw,17px)',
+              lineHeight: 1.15,
+              textShadow: '0 0 7px rgba(164,255,63,.7)',
+              boxShadow: 'inset 0 0 10px rgba(120,255,0,.28),0 0 8px rgba(120,255,0,.22)',
+            }}
+          >
+            AUTO SPIN: {autoSpin ? 'ON' : 'OFF'}
+          </button>
+        </div>
 
         {/* Bottom artwork panels are transparent interactive hit areas */}
         <button
