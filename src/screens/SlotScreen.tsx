@@ -393,7 +393,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
           .reel-strip-track { position:absolute; top:0; left:0; right:0; height:400%; display:grid; grid-template-rows:repeat(12,minmax(0,1fr)); gap:1.15%; padding:2%; will-change:transform; animation:ptReelStripRoll var(--reel-speed,.34s) linear infinite; filter:blur(1.15px) brightness(1.12); }
           .reel-strip-track > .pt-reel-cell { min-height:0; height:100%; }
           .reel-strip-moving { animation:ptReelStripRoll var(--reel-speed,.34s) linear infinite; }
-          .reel-strip-landed { animation:none !important; transform:translateY(-66.666666%); transition:transform 360ms cubic-bezier(.16,.72,.22,1),filter .2s ease; filter:blur(0) brightness(1.12); }
+          .reel-strip-landed { animation:none !important; transform:translateY(-75%); transition:transform 360ms cubic-bezier(.16,.72,.22,1),filter .2s ease; filter:blur(0) brightness(1.12); }
           .pt-reel-col.reel-spinning { padding:0; gap:0; border-color:#a6ff3bcc; box-shadow:inset 0 0 18px #8cff2655,0 0 10px #8cff2638; }
           .pt-reel-col.reel-stopped .reel-strip-track { filter:blur(0) brightness(1.08); }
           .pt-win-trace { position:absolute; inset:0; width:100%; height:100%; z-index:8; pointer-events:none; overflow:visible; }
