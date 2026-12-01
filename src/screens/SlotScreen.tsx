@@ -260,44 +260,6 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
     setSpinHistory((prev) => [{ kind: 'forfeit', pp: 0 }, ...prev].slice(0, MAX_HISTORY));
   }, [actions, toast]);
 
-  const handleMysteryPack = () => {
-    if (state.spinsRemaining > 0) {
-      toast('info', 'TWISTS STILL AVAILABLE', 'Mystery Goop Vat only empty when contaminated');
-      return;
-    }
-    setAdModal({
-      title: 'Mystery Goop Vat',
-      subtitle: 'Absorb radiation to crack open a random sludge barrel',
-      reward: '+15 to +25 Toxic Twists',
-      onComplete: () => {
-        const got = actions.openMysteryPack();
-        actions.watchAd();
-        toast('success', '🧪 BARREL OPENED!', `+${got} Toxic Twists contaminated!`);
-      },
-    });
-  };
-
-  const handlePotAccel = () => {
-    if (state.dailyPotAccel >= 2) {
-      toast('info', 'ACCELERATOR OVERHEATED', 'Return after radiation cools');
-      return;
-    }
-    if (isPotAccelActive(state)) {
-      toast('info', '☢️ ALREADY ACTIVE', 'Sludge fill rate doubled right now!');
-      return;
-    }
-    setAdModal({
-      title: 'Sludge Accelerator',
-      subtitle: 'Absorb radiation — fill vat TWICE as fast for 5 minutes',
-      reward: 'x2 Flow • 5 Minutes',
-      onComplete: () => {
-        actions.activatePotAccel();
-        actions.watchAd();
-        toast('success', '☢️ ACCELERATOR ACTIVE', 'Sludge flowing at x2 speed!');
-      },
-    });
-  };
-
   const canSpin = state.spinsRemaining > 0 || freeSpinsLeft > 0;
 
   const toggleAutoSpin = useCallback(() => {
