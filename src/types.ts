@@ -22,10 +22,10 @@ export interface LeaderboardClaimState {
   claimed: boolean;
 }
 export type SymbolId =
-  | 'cashlab'
+  | 'cashlab' | 'beetle' | 'wastepit' | 'toxiccloud'
   | 'puke' | 'slime' | 'sneeze' | 'tp' | 'pill' | 'germ'
   | 'beaker' | 'vomit' | 'toxic' | 'barrel' | 'warn' | 'rich'
-  | 'wild' | 'scatter' | 'bonus' | 'hazard' | 'jackpot';
+  | 'wild' | 'scatter' | 'bonus' | 'hazard' | 'radiationSweep' | 'jackpot';
 // ✅ Contagion Cache — Box definitions
 // Tier order: blue > purple > orange > yellow
 export type CacheBoxTier = 'blue' | 'purple' | 'orange' | 'yellow';
@@ -50,7 +50,7 @@ export interface SlotSymbol {
   label: string;
   pays: [number, number, number];
   weight: number;
-  special?: 'wild' | 'scatter' | 'bonus' | 'hazard' | 'jackpot';
+  special?: 'wild' | 'scatter' | 'bonus' | 'hazard' | 'radiationSweep' | 'jackpot';
   isSpecial?: boolean;
   image?: string;
 }
