@@ -75,12 +75,11 @@ const BOTTOM_ART = { x: 0, y: 740, width: 628, height: 184 };
 // whenever the categories are collapsed.
 function railStyle(slice: { x: number; width: number }): CSSProperties {
   return {
-    width: '100%',
-    height: '100%',
     backgroundImage: 'url(/nav-dropdown.png)',
     backgroundRepeat: 'no-repeat',
-    backgroundSize: `${(MASTER_WIDTH / slice.width) * 100}% auto`,
-    backgroundPosition: `${(slice.x / (MASTER_WIDTH - slice.width)) * 100}% 100%`,
+    // Stretch only the rail crop to the content-driven row height.
+    backgroundSize: `${(MASTER_WIDTH / slice.width) * 100}% 100%`,
+    backgroundPosition: `${(slice.x / (MASTER_WIDTH - slice.width)) * 100}% 0%`,
   };
 }
 
