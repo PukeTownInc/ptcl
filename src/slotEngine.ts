@@ -157,8 +157,14 @@ export function spin(stickyPositions: [number, number][] = []): SpinResult {
     radiationSweepCount: landedRadiationSweepCount,
     bonusReelCount: landedBonusReelCount,
     hazardPositions,
+    // Only newly landed Wilds outside columns that contained a Wild this spin
+    // become sticky; the source game excludes every Wild column from freshWilds.
     stickyWildPositions: grid.flatMap((reel, reelIndex) => reel
-      .map((id, rowIndex) => id === 'wild' && !stickyPositions.some(([c, r]) => c === reelIndex && r === rowIndex) ? [reelIndex, rowIndex] as [number, number] : null)
+      .map((id, rowIndex) => id === 'wild'
+        && !wildColumns.includes(reelIndex)
+        && !stickyPositions.some(([column, row]) => column === reelIndex && row === rowIndex)
+        ? [reelIndex, rowIndex] as [number, number]
+        : null)
       .filter((position): position is [number, number] => position !== null)),
     expandedWildColumns,
     potFull: false,
