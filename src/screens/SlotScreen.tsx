@@ -89,6 +89,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
     for (let r = 0; r < 5; r++) init.push(engine.randomReelStrip(REEL_DISPLAY));
     return init;
   });
+  const [spinStrips, setSpinStrips] = useState<SymbolId[][]>([]);
   const cycleInterval = useRef<ReturnType<typeof setInterval> | null>(null);
   const stopTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [autoSpin, setAutoSpin] = useState(false);
@@ -146,11 +147,12 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
     setLastResult(null);
     setReelPhases(['spinning', 'spinning', 'spinning', 'spinning', 'spinning']);
     const result = engine.spin();
-    cycleInterval.current = setInterval(() => {
-      const next: SymbolId[][] = [];
-      for (let r = 0; r < 5; r++) next.push(engine.randomReelStrip(REEL_DISPLAY));
-      setCyclingSymbols(next);
-    }, 70);
+    // Each reel receives a moving 12-symbol strip: nine fillers followed by
+    // the actual engine result. The final 3 symbols align when the reel stops.
+    setSpinStrips(Array.from({ length: 5 }, (_, r) => [
+      ...engine.randomReelStrip(9),
+      ...result.grid[r].slice(0, REEL_DISPLAY),
+    ]));
     // Match the source HTML's five-reel stop cadence in normal and Turbo modes.
     const baseDelay = turbo ? 175 : 610;
     const stagger = turbo ? 42 : 145;
@@ -168,10 +170,6 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
           return next;
         });
         if (r === 4) {
-          if (cycleInterval.current) {
-            clearInterval(cycleInterval.current);
-            cycleInterval.current = null;
-          }
           setTimeout(() => finishSpin(result), landingDelay + 90);
         }
       }, baseDelay + r * stagger);
@@ -324,6 +322,23 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
           draggable={false}
         />
 
+        <style>{`
+          .reel-strip-track {
+            display: flex;
+            flex-direction: column;
+            height: 400%;
+            flex: 0 0 400%;
+            animation-name: ptReelStripRoll;
+            animation-timing-function: linear;
+            animation-iteration-count: infinite;
+            will-change: transform;
+          }
+          .reel-strip-track > div { flex: 1 1 0; min-height: 0; }
+          @keyframes ptReelStripRoll {
+            from { transform: translateY(0); }
+            to { transform: translateY(-75%); }
+          }
+        `}</style>
         {/* Live five-reel game overlay */}
         <div
           className="absolute z-10"
@@ -332,35 +347,35 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
           <div ref={reelsRef} className="grid grid-cols-5 gap-0 h-full">
             {grid.map((reel, ri) => {
               const phase = reelPhases[ri];
-              const displayReel = phase === 'spinning' ? (cyclingSymbols[ri] ?? reel) : reel;
+              const renderSymbol = (symId: SymbolId, row: number, animateWin = false) => {
+                const sym = SYMBOLS[symId];
+                const isWin = animateWin && winPositions.has(`${ri}-${row}`);
+                return (
+                  <div key={row} className="flex-1 min-h-0 flex items-center justify-center p-[3%]">
+                    <span
+                      className={isWin ? 'win-symbol-pop' : ''}
+                      style={{ filter: isWin ? 'drop-shadow(0 0 8px #39ff14)' : 'none', display: 'block', width: '100%', height: '100%' }}
+                    >
+                      {sym.image ? (
+                        <img src={sym.image} alt={sym.label} className="w-full h-full object-contain" style={{ background: 'transparent', display: 'block' }} />
+                      ) : <span className="text-xl">{sym.emoji}</span>}
+                    </span>
+                  </div>
+                );
+              };
               return (
                 <div
                   key={ri}
                   className={`relative flex flex-col overflow-hidden ${phase === 'spinning' ? 'reel-spinning' : ''} ${phase === 'stopped' ? 'reel-stopped' : ''}`}
                 >
-                  {displayReel.map((symId, row) => {
-                    const isWin = winPositions.has(`${ri}-${row}`);
-                    const sym = SYMBOLS[symId];
-                    return (
-                      <div key={row} className="flex-1 min-h-0 flex items-center justify-center p-[3%]">
-                        <span
-                          className={`${isWin ? 'win-symbol-pop' : ''} ${phase === 'spinning' ? 'reel-blur' : ''}`}
-                          style={{
-                            filter: isWin ? 'drop-shadow(0 0 8px #39ff14)' : 'none',
-                            display: 'block',
-                            width: '100%',
-                            height: '100%',
-                          }}
-                        >
-                          {sym.image ? (
-                            <img src={sym.image} alt={sym.label} className="w-full h-full object-contain" style={{ background: 'transparent', display: 'block' }} />
-                          ) : (
-                            <span className="text-xl">{sym.emoji}</span>
-                          )}
-                        </span>
-                      </div>
-                    );
-                  })}
+                  {phase === 'spinning' ? (
+                    <div
+                      className="reel-strip-track"
+                      style={{ animationDuration: `${0.29 + ri * 0.035}s` }}
+                    >
+                      {(spinStrips[ri] ?? [...engine.randomReelStrip(9), ...reel]).map((symId, row) => renderSymbol(symId, row))}
+                    </div>
+                  ) : reel.map((symId, row) => renderSymbol(symId, row, true))}
                 </div>
               );
             })}
