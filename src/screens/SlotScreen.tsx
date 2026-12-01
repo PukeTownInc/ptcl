@@ -81,6 +81,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   const [showDoubleUp, setShowDoubleUp] = useState(false);
   const [adModal, setAdModal] = useState<null | { title: string; subtitle?: string; reward: string; onComplete: () => void }>(null);
   const [freeSpinsLeft, setFreeSpinsLeft] = useState(0);
+  const [stickyWildPositions, setStickyWildPositions] = useState<[number, number][]>([]);
   const [activeWinIndex, setActiveWinIndex] = useState(0);
   const reelsRef = useRef<HTMLDivElement>(null);
   const [reelPhases, setReelPhases] = useState<ReelPhase[]>(['idle', 'idle', 'idle', 'idle', 'idle']);
@@ -139,7 +140,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
     setWinPP(0);
     setLastResult(null);
     setReelPhases(['spinning', 'spinning', 'spinning', 'spinning', 'spinning']);
-    const result = engine.spin();
+    const result = engine.spin(stickyWildPositions);
     // Each reel receives a moving 12-symbol strip: nine fillers followed by
     // the actual engine result. The final 3 symbols align when the reel stops.
     setSpinStrips(Array.from({ length: 5 }, (_, r) => [
@@ -172,6 +173,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
       setSpinning(false);
       setReelPhases(['idle', 'idle', 'idle', 'idle', 'idle']);
       setLastResult(res);
+      setStickyWildPositions(res.stickyWildPositions);
       let finalPP = res.totalPP;
       const hadPotAccel = isPotAccelActive(state);
       const hadHotStreak = isHotStreakActive(state);
@@ -217,7 +219,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         multiplier: hadPotAccel ? 'x2' : hadHotStreak ? 'x1.5' : null,
       }, ...prev].slice(0, MAX_HISTORY));
     }
-  }, [spinning, state.spinsRemaining, freeSpinsLeft, actions, toast, turbo]);
+  }, [spinning, state.spinsRemaining, freeSpinsLeft, stickyWildPositions, actions, toast, turbo]);
 
   const handleWheelResult = useCallback((result: WheelResult) => {
     if (doubleUpResolvedRef.current) return;
@@ -329,6 +331,9 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         />
 
         <style>{`
+          .pt-sticky-wild { outline: 2px solid #d8ff55; border-radius: 6px; box-shadow: inset 0 0 12px #9dff4b99, 0 0 10px #aaff36aa; animation: ptWildPulse 1.05s ease-in-out infinite alternate; }
+          .pt-expanded-wild { outline: 2px solid #eaff70; border-radius: 6px; box-shadow: inset 0 0 18px #baff35, 0 0 16px #aaff36; }
+          @keyframes ptWildPulse { from { filter: brightness(1); } to { filter: brightness(1.45); } }
           .reel-strip-track {
             display: flex;
             flex-direction: column;
@@ -356,11 +361,13 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
               const renderSymbol = (symId: SymbolId, row: number, animateWin = false) => {
                 const sym = SYMBOLS[symId];
                 const isWin = animateWin && winPositions.has(`${ri}-${row}`);
+                const isStickyWild = symId === 'wild' && !!lastResult?.stickyWildPositions.some(([c, r]) => c === ri && r === row);
+                const isExpandedWild = symId === 'wild' && !!lastResult?.expandedWildColumns.includes(ri);
                 return (
                   <div key={row} className="flex-1 min-h-0 flex items-center justify-center p-[3%]">
                     <span
-                      className={isWin ? 'win-symbol-pop' : ''}
-                      style={{ filter: isWin ? 'drop-shadow(0 0 8px #39ff14)' : 'none', display: 'block', width: '100%', height: '100%' }}
+                      className={`${isWin ? 'win-symbol-pop' : ''} ${isStickyWild ? 'pt-sticky-wild' : ''} ${isExpandedWild ? 'pt-expanded-wild' : ''}`}
+                      style={{ filter: isWin ? 'drop-shadow(0 0 8px #39ff14)' : (isStickyWild || isExpandedWild) ? 'drop-shadow(0 0 7px #caff38)' : 'none', display: 'block', width: '100%', height: '100%' }}
                     >
                       {sym.image ? (
                         <img src={sym.image} alt={sym.label} className="w-full h-full object-contain" style={{ background: 'transparent', display: 'block' }} />
