@@ -404,8 +404,8 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
           aria-live="polite"
           aria-label={`${state.spinsRemaining + freeSpinsLeft} spins available`}
           style={{
-            left: '52.0%',
-            top: '85.0%',
+            left: '56.0%',
+            top: '83.8%',
             width: '17.5%',
             height: '5.8%',
           }}
