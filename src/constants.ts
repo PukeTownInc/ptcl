@@ -84,6 +84,7 @@ export const SYMBOLS: Record<SymbolId, SlotSymbol & { image?: string }> = {
   bonus: { id: 'bonus', emoji: '☢️', label: 'Toxic Bonus', pays: [0, 0, 0], weight: 1.5, special: 'bonus', isSpecial: true, image: `${SYMBOL_IMAGE_PATH}symbol-bonus.png` },
   hazard: { id: 'hazard', emoji: '☣️', label: 'Hazard Mystery', pays: [0, 0, 0], weight: 1.2, special: 'hazard', isSpecial: true, image: `${SYMBOL_IMAGE_PATH}symbol-hazard.png` },
   radiationSweep: { id: 'radiationSweep', emoji: '☢️', label: 'Radiation Sweep', pays: [0, 0, 0], weight: 4, special: 'radiationSweep', isSpecial: true, image: `${SYMBOL_IMAGE_PATH}symbol-radiation-sweep.webp` },
+  jackpot: { id: 'jackpot', emoji: '🧪', label: 'Toxic Jackpot', pays: [0, 0, 0], weight: 1, special: 'jackpot', isSpecial: true, image: `${SYMBOL_IMAGE_PATH}symbol-jackpot.png` },
 };
 export const JACKPOT_TYPES = [
   { type: 'mini' as const,  amount: 30,  label: 'Mini' },
