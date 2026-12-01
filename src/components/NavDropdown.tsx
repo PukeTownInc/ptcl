@@ -237,6 +237,15 @@ export function NavDropdown({ active, onChange, artworkTrigger = false }: { acti
               ))}
             </div>
           )}
+
+          {/* Official Reactor Reels gas-mask symbol artwork */}
+          <div className="mx-3 mt-2 border-t border-green-900/40 pt-2 flex justify-center">
+            <img
+              src="/symbols/symbol-gas-mask.png"
+              alt="Puke Town gas mask"
+              className="h-20 w-20 object-contain drop-shadow-[0_0_12px_rgba(57,255,20,0.45)]"
+            />
+          </div>
         </div>
       )}
     </div>
