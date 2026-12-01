@@ -1,74 +1,98 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  User, Target, Trophy, Gamepad2, Box, Zap, Wallet, Settings,
-  ChevronDown, ChevronRight, Users,
-} from 'lucide-react';
+import type { CSSProperties } from 'react';
 import type { Screen } from '../types';
 
-type MenuItem = { id: Screen; label: string; icon: typeof User };
+type MenuItem = { id: Screen; label: string };
 type MenuCategory = {
   id: string;
   label: string;
-  icon: typeof User;
-  items: MenuItem[];
+  artwork: { x: number; y: number; width: number; height: number };
+  items: Array<MenuItem & { artwork: { x: number; y: number; width: number; height: number } }>;
 };
 
+// Artwork coordinates are crops from the single approved public/nav-dropdown.png master.
+// To add a destination, add its Screen id, label and matching approved artwork crop here.
 const CATEGORIES: MenuCategory[] = [
   {
     id: 'allies',
-    label: 'TOXIC ALLIES',
-    icon: Users,
-    items: [{ id: 'profile', label: 'Radiation Profile', icon: User }],
+    label: 'Toxic Allies',
+    artwork: { x: 56, y: 77, width: 550, height: 68 },
+    items: [
+      { id: 'profile', label: 'Radiation Profile', artwork: { x: 74, y: 141, width: 512, height: 53 } },
+    ],
   },
   {
     id: 'infection',
-    label: 'INFECTION & RANKS',
-    icon: Trophy,
+    label: 'Infection & Ranks',
+    artwork: { x: 56, y: 200, width: 550, height: 69 },
     items: [
-      { id: 'missions', label: 'Daily Contamination', icon: Target },
-      { id: 'leaderboards', label: 'Infection Ranks', icon: Trophy },
+      { id: 'missions', label: 'Daily Contamination', artwork: { x: 74, y: 265, width: 512, height: 45 } },
+      { id: 'leaderboards', label: 'Infection Ranks', artwork: { x: 74, y: 308, width: 512, height: 45 } },
     ],
   },
   {
     id: 'gaming',
-    label: 'INFECTIOUS GAMING',
-    icon: Gamepad2,
+    label: 'Infectious Gaming',
+    artwork: { x: 56, y: 359, width: 550, height: 66 },
     items: [
-      { id: 'slots', label: 'Reactor Reels', icon: Gamepad2 },
-      { id: 'contagioncache', label: 'Contagion Cache', icon: Box },
-      { id: 'plinko', label: 'Radioactive Plinko', icon: Gamepad2 },
+      { id: 'slots', label: 'Reactor Reels', artwork: { x: 74, y: 422, width: 512, height: 45 } },
+      { id: 'contagioncache', label: 'Contagion Cache', artwork: { x: 74, y: 465, width: 512, height: 45 } },
+      { id: 'plinko', label: 'Radioactive Plinko', artwork: { x: 74, y: 508, width: 512, height: 37 } },
     ],
   },
   {
     id: 'ecosystem',
-    label: 'ECOSYSTEM OPTIONS',
-    icon: Settings,
+    label: 'Ecosystem Options',
+    artwork: { x: 56, y: 552, width: 550, height: 66 },
     items: [
-      { id: 'roadmap', label: 'Fallout Forecast', icon: Zap },
-      { id: 'withdraw', label: 'Waste Withdrawal', icon: Wallet },
-      { id: 'settings', label: 'Lab Controls', icon: Settings },
+      { id: 'roadmap', label: 'Fallout Forecast', artwork: { x: 74, y: 615, width: 512, height: 44 } },
+      { id: 'withdraw', label: 'Waste Withdrawal', artwork: { x: 74, y: 657, width: 512, height: 44 } },
+      { id: 'settings', label: 'Lab Controls', artwork: { x: 74, y: 699, width: 512, height: 41 } },
     ],
   },
 ];
 
-export function NavDropdown({ active, onChange, artworkTrigger = false }: { active: Screen; onChange: (s: Screen, target?: string) => void; artworkTrigger?: boolean }) {
+const MASTER_WIDTH = 628;
+const MASTER_HEIGHT = 924;
+
+function artworkSliceStyle({ x, y, width, height }: MenuCategory['artwork']): CSSProperties {
+  return {
+    aspectRatio: `${width} / ${height}`,
+    backgroundImage: 'url(/nav-dropdown.png)',
+    backgroundRepeat: 'no-repeat',
+    backgroundSize: `${(MASTER_WIDTH / width) * 100}% ${(MASTER_HEIGHT / height) * 100}%`,
+    backgroundPosition: `${width === MASTER_WIDTH ? 0 : (x / (MASTER_WIDTH - width)) * 100}% ${height === MASTER_HEIGHT ? 0 : (y / (MASTER_HEIGHT - height)) * 100}%`,
+  };
+}
+
+const TOP_ART = { x: 0, y: 0, width: 628, height: 77 };
+const LEFT_RAIL = { x: 0, y: 77, width: 56, height: 667 };
+const RIGHT_RAIL = { x: 606, y: 77, width: 22, height: 667 };
+const BOTTOM_ART = { x: 0, y: 740, width: 628, height: 184 };
+
+export function NavDropdown({
+  active,
+  onChange,
+  artworkTrigger = false,
+}: {
+  active: Screen;
+  onChange: (s: Screen, target?: string) => void;
+  artworkTrigger?: boolean;
+}) {
   const [open, setOpen] = useState(false);
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({
-    allies: false,
-    infection: false,
-    gaming: false,
-    ecosystem: false,
-  });
+  const [expanded, setExpanded] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(CATEGORIES.map(category => [category.id, true])),
+  );
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
 
-    const handleClick = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    const handleClick = (event: MouseEvent) => {
+      if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false);
     };
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
     };
 
     document.addEventListener('mousedown', handleClick);
@@ -87,6 +111,7 @@ export function NavDropdown({ active, onChange, artworkTrigger = false }: { acti
   return (
     <div ref={ref} className={artworkTrigger ? 'relative h-full w-full' : 'relative'}>
       <button
+        type="button"
         onClick={() => setOpen(value => !value)}
         className={artworkTrigger ? 'h-full w-full rounded-none bg-transparent' : 'flex items-center gap-2 active:scale-[0.97] transition-transform'}
         aria-label="Toggle navigation menu"
@@ -94,107 +119,73 @@ export function NavDropdown({ active, onChange, artworkTrigger = false }: { acti
         aria-haspopup="true"
       >
         {artworkTrigger ? <span className="sr-only">Toggle navigation menu</span> : (
-          <>
-            <div className="relative">
-              <div className="w-9 h-9 rounded-lg bg-gradient-to-b from-toxic-400 to-toxic-700 flex items-center justify-center animate-glow-pulse">
-                <img src="/logo-192.png" alt="Menu" style={{ height: '28px', width: '28px', objectFit: 'contain', display: 'block' }} />
-              </div>
-              <div className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-radioactive-400 animate-pulse" />
+          <div className="relative">
+            <div className="w-9 h-9 rounded-lg bg-gradient-to-b from-toxic-400 to-toxic-700 flex items-center justify-center animate-glow-pulse">
+              <img src="/logo-192.png" alt="Menu" style={{ height: 28, width: 28, objectFit: 'contain', display: 'block' }} />
             </div>
-            <div className="text-left">
-              <h1 className="font-display font-black text-sm text-toxic-400 neon-text leading-none tracking-wide">PUKE TOWN</h1>
-              <p className="text-[8px] font-mono text-radioactive-400/70 leading-none mt-0.5">CASH LAB</p>
-            </div>
-          </>
+            <div className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-radioactive-400 animate-pulse" />
+          </div>
         )}
       </button>
 
       {open && (
         <div
           className={`absolute ${artworkTrigger ? 'top-full left-0' : 'top-[50px] left-0'} z-[999]`}
-          style={{
-            width: 'min(88vw, 560px, 51.65vh)',
-            aspectRatio: '628 / 924',
-            backgroundImage: 'url(/nav-dropdown.png)',
-            backgroundSize: '100% 100%',
-            backgroundRepeat: 'no-repeat',
-          }}
+          style={{ width: 'min(88vw, 628px)', maxWidth: 'calc(100vw - 16px)' }}
           role="menu"
           aria-label="Puke Town navigation"
         >
-          {/* The PNG supplies the approved frame and decorations. The menu itself is live HTML. */}
-          <div
-            className="absolute flex flex-col gap-2 overflow-y-auto"
-            style={{
-              left: '12%',
-              right: '12%',
-              top: '27%',
-              bottom: '19%',
-              padding: '3px 2px 5px',
-              background: 'rgba(0, 5, 2, 0.97)',
-              scrollbarWidth: 'thin',
-              scrollbarColor: '#72ff00 #071007',
-            }}
-          >
-            {CATEGORIES.map(category => {
-              const CategoryIcon = category.icon;
-              const isExpanded = expanded[category.id];
-              const categoryActive = category.items.some(item => item.id === active);
-
-              return (
-                <section key={category.id} className="shrink-0">
-                  <button
-                    type="button"
-                    aria-expanded={isExpanded}
-                    aria-controls={`nav-submenu-${category.id}`}
-                    onClick={() => setExpanded(current => ({ ...current, [category.id]: !current[category.id] }))}
-                    className="w-full flex items-center gap-2 rounded-full border-2 px-2 py-2 text-left font-black tracking-wide text-[clamp(10px,2.7vw,17px)] text-yellow-300"
-                    style={{
-                      minHeight: '42px',
-                      borderColor: '#d4ff39',
-                      background: 'linear-gradient(180deg,#45494a 0%,#101514 48%,#030504 100%)',
-                      boxShadow: 'inset 0 1px 4px #ffffff70, 0 0 8px #63ff00a8, 0 0 3px #df38ff',
-                    }}
-                  >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-yellow-300 bg-black text-yellow-300">
-                      <CategoryIcon size={18} />
-                    </span>
-                    <span className="min-w-0 flex-1 leading-tight">{category.label}</span>
-                    {isExpanded ? <ChevronDown size={22} className="shrink-0" /> : <ChevronRight size={22} className="shrink-0" />}
-                    {categoryActive && <span className="sr-only">Contains current page</span>}
-                  </button>
-
-                  {isExpanded && (
-                    <div id={`nav-submenu-${category.id}`} className="mt-1 overflow-hidden rounded-xl border border-lime-500/80">
-                      {category.items.map(item => {
-                        const ItemIcon = item.icon;
-                        const selected = active === item.id;
-                        return (
+          <div className="flex w-full flex-col" style={{ filter: 'drop-shadow(0 0 7px #67ff00a0)' }}>
+            <div className="w-full shrink-0" style={artworkSliceStyle(TOP_ART)} aria-hidden="true" />
+            <div className="flex w-full items-stretch bg-[#020503]">
+              <div className="shrink-0 self-stretch" style={{ width: `${(56 / MASTER_WIDTH) * 100}%`, ...artworkSliceStyle(LEFT_RAIL) }} aria-hidden="true" />
+              <nav className="min-w-0 flex-1 overflow-hidden bg-[#020503]" aria-label="Navigation categories">
+                {CATEGORIES.map(category => {
+                  const isExpanded = expanded[category.id];
+                  const categoryActive = category.items.some(item => item.id === active);
+                  return (
+                    <section key={category.id} className="w-full">
+                      <button
+                        type="button"
+                        className="block w-full border-0 bg-transparent p-0 leading-none"
+                        style={artworkSliceStyle(category.artwork)}
+                        aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${category.label}`}
+                        aria-expanded={isExpanded}
+                        aria-controls={`nav-submenu-${category.id}`}
+                        onClick={() => setExpanded(current => ({ ...current, [category.id]: !current[category.id] }))}
+                      >
+                        <span className="sr-only">{category.label}</span>
+                        {categoryActive && <span className="sr-only">Contains current page</span>}
+                      </button>
+                      <div
+                        id={`nav-submenu-${category.id}`}
+                        className="flex flex-col items-center overflow-hidden transition-[max-height,opacity] duration-300 ease-in-out motion-reduce:transition-none"
+                        style={{ maxHeight: isExpanded ? 220 : 0, opacity: isExpanded ? 1 : 0 }}
+                        aria-hidden={!isExpanded}
+                      >
+                        {category.items.map(item => (
                           <button
                             key={item.id}
                             type="button"
                             role="menuitem"
-                            aria-current={selected ? 'page' : undefined}
+                            aria-current={active === item.id ? 'page' : undefined}
+                            tabIndex={isExpanded ? 0 : -1}
                             onClick={() => handleSelect(item.id)}
-                            className="w-full flex items-center gap-3 border-b border-green-900/80 px-3 py-2 text-left text-[clamp(11px,2.9vw,17px)] font-semibold last:border-b-0"
-                            style={{
-                              color: selected ? '#d9ff77' : '#f4eaff',
-                              background: selected
-                                ? 'linear-gradient(90deg,#285d0b,#071008)'
-                                : 'linear-gradient(90deg,#061508,#020603)',
-                              boxShadow: selected ? 'inset 0 0 12px #78ff3670' : 'none',
-                            }}
+                            className="block w-[93.09%] shrink-0 border-0 bg-transparent p-0 leading-none"
+                            style={artworkSliceStyle(item.artwork)}
+                            aria-label={item.label}
                           >
-                            <ItemIcon size={18} className="shrink-0 text-yellow-300" />
-                            <span className="flex-1">{item.label}</span>
+                            <span className="sr-only">{item.label}</span>
                           </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </section>
-              );
-            })}
+                        ))}
+                      </div>
+                    </section>
+                  );
+                })}
+              </nav>
+              <div className="shrink-0 self-stretch" style={{ width: `${(22 / MASTER_WIDTH) * 100}%`, ...artworkSliceStyle(RIGHT_RAIL) }} aria-hidden="true" />
+            </div>
+            <div className="w-full shrink-0" style={artworkSliceStyle(BOTTOM_ART)} aria-hidden="true" />
           </div>
         </div>
       )}
