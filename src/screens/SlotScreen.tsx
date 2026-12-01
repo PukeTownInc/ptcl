@@ -715,13 +715,6 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         </div>
       )}
 
-      {showRadiationSweep && (
-        <RadiationSweepScreen
-          onClose={() => setShowRadiationSweep(false)}
-          onBank={handleRadiationSweepBank}
-        />
-      )}
-
       <AdModal
         open={!!adModal}
         onClose={() => setAdModal(null)}
