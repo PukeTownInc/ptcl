@@ -130,6 +130,7 @@ export interface SpinResult {
   grid: SymbolId[][];
   initialGrid: SymbolId[][];
   hazardReveals: { position: [number, number]; symbol: SymbolId }[];
+  hazardResolvedGrid: SymbolId[][];
   wins: WinLine[];
   totalPP: number;
   xpGained: number;
