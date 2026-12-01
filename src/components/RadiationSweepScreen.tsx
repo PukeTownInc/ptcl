@@ -113,9 +113,9 @@ export function RadiationSweepScreen({ onClose, onBank }: Props) {
           <span className="absolute left-[92.3%] top-[53.4%] w-[8.4%] -translate-x-1/2 -translate-y-1/2 text-[clamp(15px,2.4vw,29px)]">{pending.xp || ''}</span>
         </div>
         {awaitingChoice && (
-          <div className="absolute bottom-[2%] left-[24%] z-30 flex w-[52%] gap-3">
-            <button onClick={() => setAwaitingChoice(false)} className="flex-1 rounded-lg border border-lime-300 bg-[#183000] px-3 py-2 text-xs font-black text-white">PICK AGAIN</button>
-            <button onClick={bankLoot} className="flex-1 rounded-lg border border-lime-300 bg-[#365d00] px-3 py-2 text-xs font-black text-white">TAKE LOOT</button>
+          <div className="pointer-events-none absolute inset-0 z-30">
+            <button aria-label="Pick again" onClick={() => setAwaitingChoice(false)} className="pointer-events-auto absolute left-[24%] top-[81%] h-[17%] w-[25%] bg-transparent" />
+            <button aria-label="Take loot" onClick={bankLoot} className="pointer-events-auto absolute left-[50.8%] top-[81%] h-[17%] w-[25.2%] bg-transparent" />
           </div>
         )}
         {(lost || banked) && (
