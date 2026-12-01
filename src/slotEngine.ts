@@ -22,50 +22,45 @@ function weightedPick(): SymbolId {
 /** 243 ways = any matching symbol on 3+ consecutive reels from reel 0, in any row. Wilds substitute. */
 function evaluateWays(grid: SymbolId[][]): WinLine[] {
   const wins: WinLine[] = [];
-  const symbolCounts = new Map<SymbolId, { count: number; positions: [number, number][] }>();
 
   for (const symId of REGULAR_IDS) {
-    const positions: [number, number][] = [];
-    let count = 0;
-    let broken = false;
-    for (let reel = 0; reel < REEL_COUNT && !broken; reel++) {
-      const reelSyms = grid[reel];
-      const matched = reelSyms.some(
-        (s) => s === symId || s === 'wild'
-      );
-      if (matched) {
-        count++;
-        // collect all matching positions on this reel
-        for (let row = 0; row < ROW_COUNT; row++) {
-          if (reelSyms[row] === symId || reelSyms[row] === 'wild') {
-            positions.push([reel, row]);
-          }
-        }
-      } else {
-        broken = true;
+    const columns: [number, number][][] = [];
+    for (let reel = 0; reel < REEL_COUNT; reel++) {
+      const matches: [number, number][] = [];
+      for (let row = 0; row < ROW_COUNT; row++) {
+        const landed = grid[reel][row];
+        if (landed === symId || landed === 'wild') matches.push([reel, row]);
       }
+      if (matches.length === 0) break;
+      columns.push(matches);
     }
-    if (count >= 3) {
-      symbolCounts.set(symId, { count, positions });
-    }
-  }
 
-  for (const [symId, { count, positions }] of symbolCounts) {
-    const sym = SYMBOLS[symId];
-    const payIdx = count - 3;
-    const basePay = sym.pays[Math.min(payIdx, 2)];
-    if (basePay > 0) {
-      wins.push({
-        symbols: [symId],
-        pp: basePay,
-        count,
-        positions,
-      });
-    }
+    const count = columns.length;
+    if (count < 3) continue;
+    const prize = SYMBOLS[symId].pays[Math.min(count - 3, 2)];
+    if (prize <= 0) continue;
+
+    // The source game pays once per qualifying symbol, while retaining every
+    // distinct left-to-right row combination for its win-path animation.
+    const paths: [number, number][][] = [];
+    const buildPaths = (columnIndex: number, path: [number, number][]) => {
+      if (columnIndex === columns.length) {
+        paths.push(path.slice());
+        return;
+      }
+      for (const position of columns[columnIndex]) {
+        buildPaths(columnIndex + 1, [...path, position]);
+      }
+    };
+    buildPaths(0, []);
+
+    const positions = [...new Map(
+      paths.flat().map((position) => [position.join(':'), position])
+    ).values()];
+    wins.push({ symbols: [symId], pp: prize, xp: 0, count, positions, paths });
   }
   return wins;
 }
-
 function countScatters(grid: SymbolId[][]): number {
   let c = 0;
   for (let r = 0; r < REEL_COUNT; r++) for (let row = 0; row < ROW_COUNT; row++) if (grid[r][row] === 'scatter') c++;
