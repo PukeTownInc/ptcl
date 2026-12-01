@@ -486,7 +486,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
           <div
             role="status"
             aria-live="polite"
-            className="absolute z-[1301] left-1/2 -translate-x-1/2 flex items-center justify-center rounded-full border border-lime-300/80 bg-black/90 px-4 py-2 font-display font-black text-lime-300 shadow-[0_0_18px_rgba(57,255,20,.65)] whitespace-nowrap animate-pop"
+            className="absolute z-40 left-1/2 -translate-x-1/2 flex items-center justify-center rounded-full border border-lime-300/80 bg-black/90 px-4 py-2 font-display font-black text-lime-300 shadow-[0_0_18px_rgba(57,255,20,.65)] whitespace-nowrap animate-pop"
             style={{ top: '30.5%', maxWidth: '90%', fontSize: 'clamp(14px, 3.8vw, 22px)', textShadow: '0 0 8px rgba(57,255,20,.9)' }}
           >
             +{formatPP(winPP)} PP WIN!
