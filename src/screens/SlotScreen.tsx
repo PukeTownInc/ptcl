@@ -143,6 +143,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
     setLastResult(null);
     setReelPhases(['spinning', 'spinning', 'spinning', 'spinning', 'spinning']);
     const result = engine.spin(stickyWildPositions);
+    setLastResult(result);
     setHazardRevealPositions(result.hazardPositions);
     // Each reel receives a moving 12-symbol strip: nine fillers followed by
     // the actual engine result. The final 3 symbols align when the reel stops.
