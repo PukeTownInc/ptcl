@@ -83,6 +83,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   const [freeSpinsLeft, setFreeSpinsLeft] = useState(0);
   const [stickyWildPositions, setStickyWildPositions] = useState<[number, number][]>([]);
   const [hazardRevealPositions, setHazardRevealPositions] = useState<[number, number][]>([]);
+  const [scatterRespinPending, setScatterRespinPending] = useState(false);
   const [activeWinIndex, setActiveWinIndex] = useState(0);
   const reelsRef = useRef<HTMLDivElement>(null);
   const [reelPhases, setReelPhases] = useState<ReelPhase[]>(['idle', 'idle', 'idle', 'idle', 'idle']);
@@ -208,12 +209,14 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         }
       }
       actions.addXP(1, false);
-      actions.recordSpin();
-      if (freeSpinsLeft > 0) {
+      const usedBonusSpin = freeSpinsLeft > 0;
+      actions.recordSpin(!usedBonusSpin);
+      if (usedBonusSpin) {
         setFreeSpinsLeft((n) => n - 1);
       }
       if (res.freeSpinsAwarded > 0) {
         setFreeSpinsLeft((n) => n + res.freeSpinsAwarded);
+        setScatterRespinPending(true);
         toast('success', `${res.freeSpinsAwarded} Toxic Twists!`, 'Contamination scatter triggered ☢️');
       }
       if (res.jackpot) {
@@ -279,6 +282,15 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
       return next;
     });
   }, []);
+
+  useEffect(() => {
+    if (!scatterRespinPending || spinning || showDoubleUp || freeSpinsLeft <= 0) return;
+    const timer = setTimeout(() => {
+      setScatterRespinPending(false);
+      doSpin();
+    }, 2450);
+    return () => clearTimeout(timer);
+  }, [scatterRespinPending, spinning, showDoubleUp, freeSpinsLeft, doSpin]);
 
   useEffect(() => {
     if (!autoSpin) return;
