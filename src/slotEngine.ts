@@ -102,6 +102,7 @@ export function spin(stickyPositions: [number, number][] = []): SpinResult {
     for (let row = 0; row < ROW_COUNT; row++) grid[reel][row] = 'wild';
   }
 
+  const initialGrid = grid.map((reel) => [...reel]);
   const wins = evaluateWays(grid);
   const scatterCount = countScatters(grid);
 
@@ -120,10 +121,14 @@ export function spin(stickyPositions: [number, number][] = []): SpinResult {
 
   // Hazard mystery symbol: all hazard symbols on grid reveal same random regular symbol
   let hazardPositions: [number, number][] = [];
+  const hazardReveals: { position: [number, number]; symbol: SymbolId }[] = [];
   for (let r = 0; r < REEL_COUNT; r++) for (let row = 0; row < ROW_COUNT; row++) if (grid[r][row] === 'hazard') hazardPositions.push([r, row]);
   if (hazardPositions.length > 0) {
-    const reveal = REGULAR_IDS[Math.floor(Math.random() * REGULAR_IDS.length)];
-    for (const [r, row] of hazardPositions) grid[r][row] = reveal;
+    for (const [r, row] of hazardPositions) {
+      const reveal = REGULAR_IDS[Math.floor(Math.random() * REGULAR_IDS.length)];
+      hazardReveals.push({ position: [r, row], symbol: reveal });
+      grid[r][row] = reveal;
+    }
     // re-evaluate after reveal, replacing the original wins
     const revealedWins = evaluateWays(grid);
     wins.length = 0;
@@ -145,6 +150,8 @@ export function spin(stickyPositions: [number, number][] = []): SpinResult {
 
   return {
     grid,
+    initialGrid,
+    hazardReveals,
     wins,
     totalPP,
     xpGained,
