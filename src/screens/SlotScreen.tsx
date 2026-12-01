@@ -604,8 +604,87 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         subtitle={adModal?.subtitle}
         reward={adModal?.reward ?? ''}
       />
-
+    </div>
+  );
 }
+
+function SpinHistory({ entries }: { entries: any[] }) {
+  const [open, setOpen] = useState(true);
+  return (
+    <div className="grunge-panel overflow-hidden">
+      <button onClick={() => setOpen((o) => !o)} className="w-full px-4 py-3 flex items-center justify-between hover:bg-toxic-500/5">
+        <span className="font-display font-bold text-sm text-toxic-300 flex items-center gap-2"><History size={16} /> Contamination Log</span>
+        <span className="text-toxic-100/40 text-xs">{open ? 'Hide' : 'Reveal'}</span>
+      </button>
+      {open && (
+        <div className="px-3 pb-3 space-y-1 max-h-64 overflow-y-auto">
+          {entries.length === 0 ? (
+            <p className="text-[11px] text-toxic-100/30 font-mono text-center py-4">No contamination yet — start the infection!</p>
+          ) : (
+            entries.map((entry, i) => {
+              if (entry.kind === 'spin') {
+                return (
+                  <div key={i} className={`flex items-center justify-between px-2 py-1.5 rounded ${entry.multiplied ? 'bg-radioactive-500/10 border border-radioactive-600/30' : 'bg-ink-700/40'}`}>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="text-[10px] font-mono text-toxic-100/30 shrink-0">#{entries.length - i}</span>
+                      {entry.pp > 0 && entry.symbols.length > 0 ? (
+                        <span className="flex items-center gap-1">
+                          {entry.symbols.map((symId: string, idx: number) => (
+                            <HistorySymbolIcon key={idx} symId={symId as SymbolId} />
+                          ))}
+                          {entry.multiplied && entry.multiplier && (
+                            <span className="text-radioactive-400 text-[10px] font-bold font-mono px-1 py-0.5 rounded bg-radioactive-500/15 border border-radioactive-600/30">
+                              ☢️ {entry.multiplier}
+                            </span>
+                          )}
+                        </span>
+                      ) : (
+                        <span className="text-[11px] font-mono text-toxic-100/30">No contamination</span>
+                      )}
+                    </div>
+                    <span className={`font-mono text-sm tabular-nums ${entry.multiplied ? 'text-radioactive-400 font-bold' : 'text-toxic-300'}`}>+{formatPP(entry.pp)}</span>
+                  </div>
+                );
+              } else if (entry.kind === 'double') {
+                return (
+                  <div key={i} className="flex items-center justify-between px-2 py-1.5 rounded bg-toxic-500/10 border border-toxic-500/30">
+                    <span className="text-sm font-mono text-toxic-400">☢️ DOUBLED!</span>
+                    <span className="font-mono text-sm text-toxic-400 font-bold tabular-nums">+{formatPP(entry.pp)}</span>
+                  </div>
+                );
+              } else if (entry.kind === 'half') {
+                return (
+                  <div key={i} className="flex items-center justify-between px-2 py-1.5 rounded bg-hazard-amber/10 border border-hazard-amber/30">
+                    <span className="text-sm font-mono text-hazard-amber">⚠️ HALVED</span>
+                    <span className="font-mono text-sm text-hazard-amber tabular-nums">+{formatPP(entry.pp)}</span>
+                  </div>
+                );
+              } else if (entry.kind === 'safe') {
+                return (
+                  <div key={i} className="flex items-center justify-between px-2 py-1.5 rounded bg-radioactive-500/10 border border-radioactive-600/30">
+                    <span className="text-sm font-mono text-radioactive-400">☣️ SECURED</span>
+                    <span className="font-mono text-sm text-radioactive-400 tabular-nums">+{formatPP(entry.pp)}</span>
+                  </div>
+                );
+              } else if (entry.kind === 'forfeit') {
+                return (
+                  <div key={i} className="flex items-center justify-between px-2 py-1.5 rounded bg-red-900/20 border border-red-800/30">
+                    <span className="text-sm font-mono text-red-400">☣️ FORFEITED</span>
+                    <span className="font-mono text-sm text-red-400">— 0 —</span>
+                  </div>
+                );
+              } else {
+                return (
+                  <div key={i} className="flex items-center justify-between px-2 py-1.5 rounded bg-red-900/20 border border-red-800/30">
+                    <span className="text-sm font-mono text-red-400">☠️ SPILLED</span>
+                    <span className="font-mono text-sm text-red-400">— 0 —</span>
+                  </div>
+                );
+              }
+            })
+          )}
+        </div>
+      )}
     </div>
   );
 }
