@@ -168,15 +168,29 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         });
         if (r === 4) {
           setTimeout(() => {
+            const resolveWilds = () => {
+              const wildColumns = result.grid
+                .map((reel, index) => reel.includes('wild') ? index : -1)
+                .filter((index) => index >= 0);
+              if (wildColumns.length > 0) {
+                // Source HTML holds the landed Wilds for 1s before expanding selected columns.
+                setTimeout(() => {
+                  setGrid(result.grid.map((reel) => [...reel]));
+                  setTimeout(() => finishSpin(result), result.expandedWildColumns.length > 0 ? 1050 : 650);
+                }, 1000);
+              } else {
+                finishSpin(result);
+              }
+            };
             if (result.hazardReveals.length > 0) {
-              // Keep the landed Hazard faces visible during the source HTML's 2.7s reveal.
+              // Keep landed Hazard faces visible during the source HTML's 2.7s reveal.
               setTimeout(() => {
                 setGrid(result.grid.map((reel) => [...reel]));
                 setHazardRevealPositions([]);
-                setTimeout(() => finishSpin(result), 90);
+                resolveWilds();
               }, 2700);
             } else {
-              finishSpin(result);
+              resolveWilds();
             }
           }, landingDelay + 90);
         }
