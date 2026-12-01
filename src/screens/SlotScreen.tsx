@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { RefreshCw, Layers, Play, Flame, Square, History, Timer } from 'lucide-react';
-import type { GameState, Screen, SpinResult, SymbolId, WinLine } from '../types';
+import type { ReactNode } from 'react';
+import { Flame, Timer } from 'lucide-react';
+import type { GameState, Screen, SpinResult, SymbolId } from '../types';
 import { MIN_UNLOCK_PP, SYMBOLS, formatPP } from '../constants';
 import * as engine from '../slotEngine';
 import type { GameActions } from '../useGameState';
@@ -21,47 +22,6 @@ type SpinHistoryEntry =
   | { kind: 'forfeit'; pp: number };
 
 const MAX_HISTORY = 20;
-const PAYTABLE = Object.values(SYMBOLS)
-  .filter(s => !s.special)
-  .sort((a, b) => b.pays[2] - a.pays[2]);
-
-function SpecialIcon({ symId, label }: { symId: SymbolId; label: string }) {
-  const sym = SYMBOLS[symId];
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      {sym.image ? (
-        <img
-          src={sym.image}
-          alt={label}
-          className="w-5 h-5 object-contain inline-block"
-          style={{ background: 'transparent', boxShadow: 'none', border: 'none' }}
-        />
-      ) : (
-        <span>{sym.emoji}</span>
-      )}
-      {label}
-    </span>
-  );
-}
-
-function HistorySymbolIcon({ symId }: { symId: SymbolId }) {
-  const sym = SYMBOLS[symId];
-  return (
-    <span className="inline-flex items-center justify-center">
-      {sym.image ? (
-        <img
-          src={sym.image}
-          alt={symId}
-          className="w-5 h-5 object-contain"
-          style={{ background: 'transparent', boxShadow: 'none', border: 'none' }}
-        />
-      ) : (
-        <span className="text-lg">{sym.emoji}</span>
-      )}
-    </span>
-  );
-}
-
 export function SlotScreen({ state, actions }: { state: GameState; actions: GameActions; onNavigate?: (screen: Screen) => void }) {
   const toast = useToast();
   const [grid, setGrid] = useState<SymbolId[][]>(() => {
@@ -712,7 +672,7 @@ const SOURCE_MODAL_STYLES = `
 @media(max-width:450px){.pt-source-modal{padding:16px}.pt-source-pay-row{gap:5px;font-size:10px}.pt-source-pay-symbol img{width:30px;height:30px}}
 `;
 
-function SourceModalFrame({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+function SourceModalFrame({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   return (
     <div className="pt-source-modal-shade" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <style>{SOURCE_MODAL_STYLES}</style>
