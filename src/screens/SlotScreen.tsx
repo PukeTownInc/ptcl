@@ -361,9 +361,9 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
                   key={ri}
                   className={`relative flex flex-col overflow-hidden ${phase === 'spinning' ? 'reel-spinning' : ''} ${phase === 'stopped' ? 'reel-stopped' : ''}`}
                 >
-                  {phase === 'spinning' ? (
+                  {phase !== 'idle' ? (
                     <div
-                      className="reel-strip-track"
+                      className={`reel-strip-track ${phase === 'stopped' ? 'reel-strip-landed' : 'reel-strip-moving'}`}
                       style={{ animationDuration: `${0.29 + ri * 0.035}s` }}
                     >
                       {(spinStrips[ri] ?? [...engine.randomReelStrip(9), ...reel]).map((symId, row) => renderSymbol(symId, row))}
