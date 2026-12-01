@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { Home, Gamepad2, Target, Trophy, Wallet, Settings, User, Check, Zap, ChevronDown, ChevronRight, Users, AlertTriangle, Globe, Box } from 'lucide-react';
+import {
+  Home, Gamepad2, Target, Trophy, Wallet, Settings, User, Check, Zap,
+  ChevronDown, ChevronRight, Users, Box, Radiation,
+} from 'lucide-react';
 import type { Screen } from '../types';
 
+// Keep the real PWA destinations and their existing category groupings.
 const SUBMENU_ALLIES_LABEL = 'TOXIC ALLIES';
 const SUBMENU_ALLIES_ITEMS: { id: Screen; label: string; icon: typeof Home }[] = [
   { id: 'profile', label: 'Radiation Profile', icon: User },
-  // FUTURE: add factions/teams here later
 ];
 
 const SUBMENU_INFECTION_LABEL = 'INFECTION & RANKS';
@@ -27,6 +30,23 @@ const SUBMENU_ECOSYSTEM_ITEMS: { id: Screen; label: string; icon: typeof Home }[
   { id: 'withdraw', label: 'Waste Withdrawal', icon: Wallet },
   { id: 'settings', label: 'Lab Controls', icon: Settings },
 ];
+
+const panelStyle = {
+  width: 'min(88vw, 560px)',
+  maxHeight: 'min(76vh, 760px)',
+  overflowY: 'auto' as const,
+  background: 'linear-gradient(145deg, #090b0a 0%, #111711 48%, #050706 100%)',
+  border: '3px solid #a020e0',
+  borderRadius: '18px',
+  boxShadow: '0 0 0 2px #39ff14, 0 0 18px rgba(57,255,20,.55), 0 0 28px rgba(190,40,255,.35)',
+};
+
+const categoryStyle = {
+  background: 'linear-gradient(180deg, #343638 0%, #111313 48%, #050606 100%)',
+  border: '2px solid #b8ff18',
+  borderRadius: '999px',
+  boxShadow: 'inset 0 1px 3px rgba(255,255,255,.35), 0 0 7px rgba(57,255,20,.55), 0 0 3px #e040ff',
+};
 
 export function NavDropdown({ active, onChange, artworkTrigger = false }: { active: Screen; onChange: (s: Screen, target?: string) => void; artworkTrigger?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -84,12 +104,60 @@ export function NavDropdown({ active, onChange, artworkTrigger = false }: { acti
   const isGamingActive = SUBMENU_GAMING_ITEMS.some(item => item.id === active);
   const isEcosystemActive = SUBMENU_ECOSYSTEM_ITEMS.some(item => item.id === active);
 
+  const renderSubmenu = (items: typeof SUBMENU_ALLIES_ITEMS) => (
+    <div className="mx-3 mb-2 overflow-hidden rounded-b-xl border border-green-500/70 bg-black/90 shadow-[0_0_10px_rgba(57,255,20,.35)]">
+      {items.map(({ id, label, icon: Icon }) => (
+        <button
+          key={id}
+          onClick={() => handleSelect(id)}
+          className={`w-full flex items-center gap-3 px-4 py-3 text-sm sm:text-base font-semibold transition-all border-b last:border-b-0 border-green-900/70 ${
+            active === id
+              ? 'bg-green-500/20 text-lime-300 border-l-4 border-l-lime-400'
+              : 'text-purple-100 hover:bg-green-500/10 hover:text-lime-200'
+          }`}
+        >
+          <Icon size={19} className="shrink-0 text-lime-300" />
+          <span className="flex-1 text-left">{label}</span>
+          {active === id && <Check size={16} className="text-lime-300" />}
+        </button>
+      ))}
+    </div>
+  );
+
+  const renderCategory = (
+    label: string,
+    expanded: boolean,
+    setExpanded: (value: (previous: boolean) => boolean) => void,
+    activeInGroup: boolean,
+    items: typeof SUBMENU_ALLIES_ITEMS,
+    Icon: typeof Home,
+  ) => (
+    <div className="mb-3">
+      <button
+        onClick={() => setExpanded(value => !value)}
+        aria-expanded={expanded}
+        className={`w-full flex items-center gap-3 px-4 py-3 text-left font-black tracking-wide text-sm sm:text-base text-lime-300 transition-all ${
+          activeInGroup || expanded ? 'brightness-125' : 'hover:brightness-125'
+        }`}
+        style={categoryStyle}
+      >
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-lime-300 bg-black text-lime-300 shadow-[0_0_8px_rgba(57,255,20,.7)]">
+          <Icon size={19} />
+        </span>
+        <span className="flex-1">{label}</span>
+        {expanded ? <ChevronDown size={23} className="text-lime-300" /> : <ChevronRight size={23} className="text-lime-300" />}
+      </button>
+      {expanded && renderSubmenu(items)}
+    </div>
+  );
+
   return (
     <div ref={ref} className={artworkTrigger ? "relative h-full w-full" : "relative"}>
       <button
         onClick={() => setOpen((v) => !v)}
         className={artworkTrigger ? 'h-full w-full rounded-none bg-transparent' : 'flex items-center gap-2 active:scale-[0.97] transition-transform'}
         aria-label="Toggle navigation menu"
+        aria-expanded={open}
       >
         {artworkTrigger ? <span className="sr-only">Toggle navigation menu</span> : <>
           <div className="relative">
@@ -107,143 +175,43 @@ export function NavDropdown({ active, onChange, artworkTrigger = false }: { acti
 
       {open && (
         <div
-          className={`absolute ${artworkTrigger ? "top-full left-0" : "top-[50px] left-0"} z-[999] py-2 min-w-[220px] animate-fade-in`}
-          style={{
-            background: '#0f1f14',
-            border: '2px solid #22c55e',
-            borderRadius: '12px',
-            boxShadow: '0 0 20px rgba(34, 197, 94, 0.3)',
-          }}
+          className={`absolute ${artworkTrigger ? "top-full left-0" : "top-[50px] left-0"} z-[999] p-3 sm:p-4`}
+          style={panelStyle}
         >
-          {/* 1. Contamination Zone */}
+          <div
+            className="mb-3 h-3 rounded-md"
+            style={{
+              background: 'repeating-linear-gradient(135deg, #f5e51b 0 13px, #111 13px 26px)',
+              border: '1px solid #d7ff20',
+              boxShadow: '0 0 9px rgba(57,255,20,.45)',
+            }}
+          />
+
+          {/* This remains a direct Home link; mockup labels do not replace live routes. */}
           <button
             onClick={() => handleSelect('home')}
-            className={`w-full flex items-center gap-3 px-5 py-3.5 text-[15px] font-medium transition-all ${
-              active === 'home' ? 'bg-green-500/15 text-green-400 border-l-[3px] border-green-500' : 'text-gray-200 hover:bg-green-500/10 hover:text-green-400'
+            className={`mb-3 w-full flex items-center gap-3 px-4 py-3 text-left font-black tracking-wide text-sm sm:text-base text-lime-300 transition-all ${
+              active === 'home' ? 'brightness-125' : 'hover:brightness-125'
             }`}
+            style={categoryStyle}
           >
-            <span className="flex-1 text-left">Contamination Zone</span>
-            {active === 'home' && <Check size={16} className="text-green-400" />}
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-lime-300 bg-black text-lime-300 shadow-[0_0_8px_rgba(57,255,20,.7)]">
+              <Radiation size={19} />
+            </span>
+            <span className="flex-1">CONTAMINATION ZONE</span>
+            {active === 'home' && <Check size={17} className="text-lime-300" />}
           </button>
 
-          {/* TOXIC ALLIES */}
-          <button
-            onClick={() => setSubAlliesOpen((v) => !v)}
-            className={`w-full flex items-center gap-3 px-5 py-3.5 text-[15px] font-medium transition-all border-t border-green-900/30 ${
-              isAlliesActive || subAlliesOpen ? 'bg-green-500/10 text-green-400' : 'text-gray-200 hover:bg-green-500/10 hover:text-green-400'
-            }`}
-          >
-            {subAlliesOpen ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
-            <span className="flex-1 text-left font-semibold">{SUBMENU_ALLIES_LABEL}</span>
-          </button>
-          {subAlliesOpen && (
-            <div className="border-t border-green-900/20">
-              {SUBMENU_ALLIES_ITEMS.map(({ id, label, icon: Icon }) => (
-                <button
-                  key={id}
-                  onClick={() => handleSelect(id)}
-                  className={`w-full flex items-center gap-3 px-5 py-3 pl-10 text-[15px] font-medium transition-all ${
-                    active === id ? 'bg-green-500/15 text-green-400 border-l-[3px] border-green-500' : 'text-gray-300 hover:bg-green-500/10 hover:text-green-400'
-                  }`}
-                >
-                  <Icon size={16} />
-                  <span className="flex-1 text-left">{label}</span>
-                  {active === id && <Check size={14} className="text-green-400" />}
-                </button>
-              ))}
-            </div>
-          )}
+          {renderCategory(SUBMENU_ALLIES_LABEL, subAlliesOpen, setSubAlliesOpen, isAlliesActive, SUBMENU_ALLIES_ITEMS, Users)}
+          {renderCategory(SUBMENU_INFECTION_LABEL, subInfectionOpen, setSubInfectionOpen, isInfectionActive, SUBMENU_INFECTION_ITEMS, Trophy)}
+          {renderCategory(SUBMENU_GAMING_LABEL, subGamingOpen, setSubGamingOpen, isGamingActive, SUBMENU_GAMING_ITEMS, Gamepad2)}
+          {renderCategory(SUBMENU_ECOSYSTEM_LABEL, subEcosystemOpen, setSubEcosystemOpen, isEcosystemActive, SUBMENU_ECOSYSTEM_ITEMS, Settings)}
 
-          {/* INFECTION & RANKS */}
-          <button
-            onClick={() => setSubInfectionOpen((v) => !v)}
-            className={`w-full flex items-center gap-3 px-5 py-3.5 text-[15px] font-medium transition-all border-t border-green-900/30 ${
-              isInfectionActive || subInfectionOpen ? 'bg-green-500/10 text-green-400' : 'text-gray-200 hover:bg-green-500/10 hover:text-green-400'
-            }`}
-          >
-            {subInfectionOpen ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
-            <span className="flex-1 text-left font-semibold">{SUBMENU_INFECTION_LABEL}</span>
-          </button>
-          {subInfectionOpen && (
-            <div className="border-t border-green-900/20">
-              {SUBMENU_INFECTION_ITEMS.map(({ id, label, icon: Icon }) => (
-                <button
-                  key={id}
-                  onClick={() => handleSelect(id)}
-                  className={`w-full flex items-center gap-3 px-5 py-3 pl-10 text-[15px] font-medium transition-all ${
-                    active === id ? 'bg-green-500/15 text-green-400 border-l-[3px] border-green-500' : 'text-gray-300 hover:bg-green-500/10 hover:text-green-400'
-                  }`}
-                >
-                  <Icon size={16} />
-                  <span className="flex-1 text-left">{label}</span>
-                  {active === id && <Check size={14} className="text-green-400" />}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* INFECTIOUS GAMING */}
-          <button
-            onClick={() => setSubGamingOpen((v) => !v)}
-            className={`w-full flex items-center gap-3 px-5 py-3.5 text-[15px] font-medium transition-all border-t border-green-900/30 ${
-              isGamingActive || subGamingOpen ? 'bg-green-500/10 text-green-400' : 'text-gray-200 hover:bg-green-500/10 hover:text-green-400'
-            }`}
-          >
-            {subGamingOpen ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
-            <span className="flex-1 text-left font-semibold">{SUBMENU_GAMING_LABEL}</span>
-          </button>
-          {subGamingOpen && (
-            <div className="border-t border-green-900/20">
-              {SUBMENU_GAMING_ITEMS.map(({ id, label, icon: Icon }) => (
-                <button
-                  key={id}
-                  onClick={() => handleSelect(id)}
-                  className={`w-full flex items-center gap-3 px-5 py-3 pl-10 text-[15px] font-medium transition-all ${
-                    active === id ? 'bg-green-500/15 text-green-400 border-l-[3px] border-green-500' : 'text-gray-300 hover:bg-green-500/10 hover:text-green-400'
-                  }`}
-                >
-                  <Icon size={16} />
-                  <span className="flex-1 text-left">{label}</span>
-                  {active === id && <Check size={14} className="text-green-400" />}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* ECOSYSTEM OPTIONS */}
-          <button
-            onClick={() => setSubEcosystemOpen((v) => !v)}
-            className={`w-full flex items-center gap-3 px-5 py-3.5 text-[15px] font-medium transition-all border-t border-green-900/30 ${
-              isEcosystemActive || subEcosystemOpen ? 'bg-green-500/10 text-green-400' : 'text-gray-200 hover:bg-green-500/10 hover:text-green-400'
-            }`}
-          >
-            {subEcosystemOpen ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
-            <span className="flex-1 text-left font-semibold">{SUBMENU_ECOSYSTEM_LABEL}</span>
-          </button>
-          {subEcosystemOpen && (
-            <div className="border-t border-green-900/20">
-              {SUBMENU_ECOSYSTEM_ITEMS.map(({ id, label, icon: Icon }) => (
-                <button
-                  key={id}
-                  onClick={() => handleSelect(id)}
-                  className={`w-full flex items-center gap-3 px-5 py-3 pl-10 text-[15px] font-medium transition-all ${
-                    active === id ? 'bg-green-500/15 text-green-400 border-l-[3px] border-green-500' : 'text-gray-300 hover:bg-green-500/10 hover:text-green-400'
-                  }`}
-                >
-                  <Icon size={16} />
-                  <span className="flex-1 text-left">{label}</span>
-                  {active === id && <Check size={14} className="text-green-400" />}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* Official Reactor Reels gas-mask symbol artwork */}
-          <div className="mx-3 mt-2 border-t border-green-900/40 pt-2 flex justify-center">
+          <div className="mt-2 flex justify-center border-t border-purple-500/60 pt-3">
             <img
               src="/symbols/symbol-gas-mask.png"
-              alt="Puke Town gas mask"
-              className="h-20 w-20 object-contain drop-shadow-[0_0_12px_rgba(57,255,20,0.45)]"
+              alt="Official Puke Town Reactor Reels gas mask"
+              className="h-24 w-24 sm:h-28 sm:w-28 object-contain drop-shadow-[0_0_13px_rgba(57,255,20,0.65)]"
             />
           </div>
         </div>
