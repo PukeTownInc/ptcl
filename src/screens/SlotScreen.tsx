@@ -208,7 +208,6 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
           actions.addPP(finalPP);
         }
       }
-      actions.addXP(1, false);
       const usedBonusSpin = freeSpinsLeft > 0;
       actions.recordSpin(!usedBonusSpin);
       if (usedBonusSpin) {
