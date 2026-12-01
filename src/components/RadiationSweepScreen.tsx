@@ -5,10 +5,10 @@ type Tile = { type: 'trap' } | { type: RewardType };
 
 const REWARDS: Record<RewardType, number> = { pp: 100, spins: 1, xp: 100 };
 const REWARD_ART: Record<RewardType | 'trap', string> = {
-  pp: '/symbols/symbol-puke-town.png',
-  spins: '/symbols/symbol-scatter.png',
-  xp: '/symbols/symbol-geiger-counter.png',
-  trap: '/symbols/symbol-hazard.png',
+  pp: '/symbols/radiation-sweep-pp.png',
+  spins: '/symbols/radiation-sweep-free-spins.png',
+  xp: '/symbols/radiation-sweep-xp.png',
+  trap: '/symbols/radiation-sweep-toxic-trap.png',
 };
 
 interface Props {
