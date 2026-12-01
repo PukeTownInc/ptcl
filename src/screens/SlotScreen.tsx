@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Lock, Tv, Zap, Package, RefreshCw, Layers, Play, X, Coins, Flame, Square, History, Timer } from 'lucide-react';
+import { RefreshCw, Layers, Play, Flame, Square, History, Timer } from 'lucide-react';
 import type { GameState, SpinResult, SymbolId, WinLine } from '../types';
 import { MIN_UNLOCK_PP, SYMBOLS, formatPP } from '../constants';
 import * as engine from '../slotEngine';
@@ -96,6 +96,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   const [spinHistory, setSpinHistory] = useState<SpinHistoryEntry[]>([]);
   const [potAccelCountdown, setPotAccelCountdown] = useState('');
   const [showPaytable, setShowPaytable] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -322,64 +323,45 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
     return () => clearTimeout(t);
   }, [autoSpin, spinning, showDoubleUp, showJackpot, adModal, state.spinsRemaining, freeSpinsLeft, doSpin, toast]);
 
+  const handleDailyReward = () => {
+    if (state.freeSpinsClaimed) {
+      toast('info', 'Already Claimed', 'Your daily spin reward resets tomorrow');
+      return;
+    }
+    actions.claimDailyBonusSpins();
+    toast('success', 'Daily Spin Reward', '+5 Toxic Twists added');
+  };
+
+  const handleWatchAd = () => {
+    if (state.spinsRemaining > 0 || spinning) return;
+    toast('info', 'Rewarded Ads Unavailable', 'The rewarded-ad provider is not connected yet. No spins have been granted.');
+  };
+
+  const handleUseFreeSpin = () => {
+    if (!canSpin) {
+      toast('info', 'No Spins Available', 'Claim your daily spin reward or return when more spins are available');
+      return;
+    }
+    doSpin();
+  };
+
   return (
-    <div className="space-y-4">
-      {/* Bonus Buttons */}
-      <div className="grid grid-cols-2 gap-2">
-        <BonusBtn
-          icon={<Package size={16} />}
-          label="Mystery Goop Vat"
-          sub="15-25 Twists • only when empty"
-          ad
-          onClick={handleMysteryPack}
-          disabled={state.spinsRemaining > 0 || spinning}
-        />
-        <BonusBtn
-          icon={<Zap size={16} />}
-          label="Sludge Accelerator"
-          sub={`${2 - state.dailyPotAccel} left • x2 flow for 5 min`}
-          ad
-          onClick={handlePotAccel}
-          disabled={state.dailyPotAccel >= 2 || spinning}
-        />
-      </div>
-
-      {(isHotStreakActive(state) || isPotAccelActive(state) || freeSpinsLeft > 0) && (
-        <div className="flex flex-wrap gap-2">
-          {freeSpinsLeft > 0 && (
-            <span className="px-2 py-1 rounded-full bg-toxic-500/15 border border-toxic-600/40 text-toxic-300 text-[10px] font-display font-bold flex items-center gap-1 animate-pulse">
-              <Play size={10} /> {freeSpinsLeft} TOXIC TWISTS
-            </span>
-          )}
-          {isHotStreakActive(state) && (
-            <span className="px-2 py-1 rounded-full bg-hazard-amber/15 border border-hazard-amber/40 text-hazard-amber text-[10px] font-display font-bold flex items-center gap-1">
-              <Flame size={10} /> FEVER PITCH x1.5
-            </span>
-          )}
-          {isPotAccelActive(state) && potAccelCountdown && (
-            <span className="px-2 py-1 rounded-full bg-radioactive-500/15 border border-radioactive-600/30 text-radioactive-400 text-[10px] font-display font-bold flex items-center gap-1">
-              <Timer size={10} /> VAT FLOW x2 • {potAccelCountdown}
-            </span>
-          )}
-        </div>
-      )}
-
-      {/* REEL BOX */}
+    <div className="w-full">
       <div
-        className="relative w-full mx-auto"
-        style={{
-          maxWidth: '480px',
-          aspectRatio: '433 / 577',
-        }}
+        className="relative w-full mx-auto overflow-hidden"
+        style={{ maxWidth: '560px', aspectRatio: '919 / 1536' }}
       >
+        <img
+          src="/reels-screen-art.png"
+          alt="Cash Lab Slots"
+          className="absolute inset-0 w-full h-full object-contain"
+          draggable={false}
+        />
+
+        {/* Live five-reel game overlay */}
         <div
           className="absolute z-10"
-          style={{
-            top: '40%',
-            bottom: '8%',
-            left: '10.5%',
-            right: '10.5%',
-          }}
+          style={{ top: '39.2%', left: '9.5%', width: '81%', height: '22.1%' }}
         >
           <div ref={reelsRef} className="grid grid-cols-5 gap-0 h-full">
             {grid.map((reel, ri) => {
@@ -388,32 +370,24 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
               return (
                 <div
                   key={ri}
-                  className={`relative overflow-hidden rounded-sm ${
-                    phase === 'spinning' ? 'reel-spinning' : ''
-                  } ${phase === 'stopped' ? 'reel-stopped' : ''}`}
-                  style={{ backgroundColor: 'transparent' }}
+                  className={`relative flex flex-col overflow-hidden ${phase === 'spinning' ? 'reel-spinning' : ''} ${phase === 'stopped' ? 'reel-stopped' : ''}`}
                 >
                   {displayReel.map((symId, row) => {
                     const isWin = winPositions.has(`${ri}-${row}`);
                     const sym = SYMBOLS[symId];
                     return (
-                      <div key={row} className="aspect-square flex items-center justify-center p-2">
+                      <div key={row} className="flex-1 min-h-0 flex items-center justify-center p-[3%]">
                         <span
                           className={isWin ? 'win-symbol-pop' : ''}
                           style={{
                             filter: isWin ? 'drop-shadow(0 0 8px #39ff14)' : 'none',
                             display: 'block',
                             width: '100%',
-                            height: '100%'
+                            height: '100%',
                           }}
                         >
                           {sym.image ? (
-                            <img
-                              src={sym.image}
-                              alt={sym.label}
-                              className="w-full h-full object-contain"
-                              style={{ background: 'transparent', display: 'block' }}
-                            />
+                            <img src={sym.image} alt={sym.label} className="w-full h-full object-contain" style={{ background: 'transparent', display: 'block' }} />
                           ) : (
                             <span className="text-xl">{sym.emoji}</span>
                           )}
@@ -426,97 +400,128 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
             })}
           </div>
         </div>
-        <img
-          src="/reel-box.png"
-          alt="Puke Town Cash Lab"
-          className="absolute inset-0 w-full h-full z-20"
-          style={{ pointerEvents: 'none' }}
+
+        {/* Watch-ad control: remains visible, but does not fake a completed ad */}
+        <button
+          type="button"
+          onClick={handleWatchAd}
+          disabled={state.spinsRemaining > 0 || spinning}
+          aria-label="Watch an advert to receive 15 to 25 spins"
+          className="absolute z-20 disabled:opacity-50"
+          style={{ top: '62.4%', left: '5.5%', width: '27%', height: '8.9%' }}
         />
+
+        {/* Dedicated Spin artwork overlay */}
+        <button
+          type="button"
+          onClick={doSpin}
+          disabled={!canSpin || spinning}
+          aria-label={spinning ? 'Reels spinning' : 'Spin reels'}
+          className="absolute z-30 disabled:opacity-60"
+          style={{ top: '60.3%', left: '36.7%', width: '26.6%', aspectRatio: '1 / 1' }}
+        >
+          <img src="/reels-button.png" alt="" className="w-full h-full object-contain" draggable={false} />
+          <span className="sr-only">{spinning ? 'Spinning' : 'Spin'}</span>
+        </button>
+
+        {/* Auto-spin control */}
+        <button
+          type="button"
+          onClick={toggleAutoSpin}
+          aria-label={autoSpin ? 'Stop auto spin' : 'Start auto spin'}
+          aria-pressed={autoSpin}
+          className="absolute z-20"
+          style={{ top: '62.4%', left: '67.5%', width: '27%', height: '8.9%' }}
+        >
+          <span className="sr-only">{autoSpin ? 'Auto spin on' : 'Auto spin off'}</span>
+          {autoSpin && <span className="absolute inset-0 rounded-xl border-2 border-lime-300/80 shadow-[0_0_18px_#39ff14] pointer-events-none" />}
+        </button>
+
+        {/* Bottom artwork panels are transparent interactive hit areas */}
+        <button
+          type="button"
+          onClick={() => setShowHistory((open) => !open)}
+          aria-expanded={showHistory}
+          aria-label="View spin history"
+          className="absolute z-20"
+          style={{ top: '76.1%', left: '4.5%', width: '20.5%', height: '21.2%' }}
+        />
+        <button
+          type="button"
+          onClick={handleDailyReward}
+          disabled={state.freeSpinsClaimed}
+          aria-label={state.freeSpinsClaimed ? 'Daily spin reward already claimed' : 'Claim daily spin reward'}
+          className="absolute z-20 disabled:opacity-60"
+          style={{ top: '76.1%', left: '25.5%', width: '30.5%', height: '21.2%' }}
+        />
+        <button
+          type="button"
+          onClick={handleUseFreeSpin}
+          aria-label={`Use a spin. ${state.spinsRemaining + freeSpinsLeft} spins available`}
+          className="absolute z-20"
+          style={{ top: '76.1%', left: '56.5%', width: '20%', height: '21.2%' }}
+        />
+        <button
+          type="button"
+          onClick={() => setShowPaytable((open) => !open)}
+          aria-expanded={showPaytable}
+          aria-label="View toxic pay table"
+          className="absolute z-20"
+          style={{ top: '76.1%', left: '77%', width: '19%', height: '21.2%' }}
+        />
+
+        <div className="absolute z-40 left-1/2 -translate-x-1/2 bottom-[1.5%] rounded-full bg-black/75 border border-lime-400/50 px-3 py-1 text-[10px] sm:text-xs font-display text-lime-200 whitespace-nowrap">
+          {spinning ? 'SPINNING' : `${state.spinsRemaining + freeSpinsLeft} SPINS AVAILABLE`}
+          {winPP > 0 ? ` • +${formatPP(winPP)} PP` : ''}
+        </div>
       </div>
 
-      <div className="max-w-lg mx-auto space-y-3 px-2">
-        <div className="min-h-[50px] flex items-center justify-center text-center">
+      <div className="max-w-[560px] mx-auto mt-3 space-y-3">
+        {(isHotStreakActive(state) || isPotAccelActive(state) || freeSpinsLeft > 0) && (
+          <div className="flex flex-wrap justify-center gap-2">
+            {freeSpinsLeft > 0 && <span className="px-2 py-1 rounded-full bg-toxic-500/15 border border-toxic-600/40 text-toxic-300 text-[10px] font-display font-bold">{freeSpinsLeft} FREE SPINS</span>}
+            {isHotStreakActive(state) && <span className="px-2 py-1 rounded-full bg-hazard-amber/15 border border-hazard-amber/40 text-hazard-amber text-[10px] font-display font-bold"><Flame size={10} className="inline" /> FEVER PITCH x1.5</span>}
+            {isPotAccelActive(state) && potAccelCountdown && <span className="px-2 py-1 rounded-full bg-radioactive-500/15 border border-radioactive-600/30 text-radioactive-400 text-[10px] font-display font-bold"><Timer size={10} className="inline" /> VAT FLOW x2 • {potAccelCountdown}</span>}
+          </div>
+        )}
+
+        <div className="min-h-[52px] flex items-center justify-center text-center">
           {spinning ? (
-            <div>
-              <RefreshCw size={22} className="text-toxic-400/70 animate-spin mx-auto" />
-              <div className="font-display text-xs text-toxic-300/50 mt-1.5 tracking-[0.3em] animate-pulse">CONTAMINATING</div>
-            </div>
+            <div><RefreshCw size={22} className="text-toxic-400/70 animate-spin mx-auto" /><div className="font-display text-xs text-toxic-300/70 mt-1 tracking-[0.2em]">REELS SPINNING</div></div>
           ) : winPP > 0 ? (
             <div className="animate-pop">
               <div className="font-display font-black text-2xl text-toxic-400 neon-text">+{formatPP(winPP)} Puke Points</div>
-              {lastResult && lastResult.wins.length > 0 && (
-                <div className="text-[10px] text-toxic-100/50 font-mono mt-1">
-                  {lastResult.wins.length} way{lastResult.wins.length > 1 ? 's' : ''} • {lastResult.wins.map((w) => SYMBOLS[w.symbols[0]].label).join(', ')}
-                </div>
-              )}
+              {lastResult && lastResult.wins.length > 0 && <div className="text-[10px] text-toxic-100/50 font-mono mt-1">{lastResult.wins.length} ways • {lastResult.wins.map((w) => SYMBOLS[w.symbols[0]].label).join(', ')}</div>}
             </div>
           ) : (
-            <div className="text-toxic-100/30">
-              <div className="font-display text-sm">Contaminate the reels for Puke Points</div>
-              <div className="text-[10px] font-mono">243 veins • match 3+ • win goops + +1 XP per twist</div>
+            <div className="text-toxic-100/50">
+              <div className="font-display text-sm">Cash Lab Slots</div>
+              <div className="text-[10px] font-mono">243 ways • Match 3+ • +1 XP per spin</div>
             </div>
           )}
         </div>
 
-        <div className="flex items-center justify-center">
-          <span className="font-display font-bold text-sm text-toxic-300">
-            Toxic Twists: <span className="text-toxic-400 neon-text tabular-nums">{state.spinsRemaining + freeSpinsLeft}</span>
-          </span>
-        </div>
-
-        <button
-          onClick={doSpin}
-          disabled={!canSpin || spinning}
-          className="toxic-btn w-full py-4 text-lg flex items-center justify-center gap-2"
-        >
-          {spinning ? (
-            <><RefreshCw size={22} className="animate-spin" /> CONTAMINATING...</>
-          ) : (
-            <><Play size={22} /> CONTAMINATE</>
-          )}
-        </button>
-
-        <button
-          onClick={toggleAutoSpin}
-          className={`w-full py-2.5 rounded-lg font-display font-bold uppercase tracking-wider text-sm flex items-center justify-center gap-2 transition-all ${
-            autoSpin
-              ? 'bg-toxic-500/20 border border-toxic-400 text-toxic-400'
-              : 'bg-ink-700/50 border border-toxic-900/40 text-toxic-100/40'
-          }`}
-          style={autoSpin ? { boxShadow: '0 0 14px #39ff1455' } : undefined}
-        >
-          {autoSpin ? <><Square size={16} /> HALT CONTAMINATION</> : <><Zap size={16} /> AUTO-CONTAMINATE</>}
-        </button>
-      </div>
-
-      <div className="max-w-lg mx-auto">
-        <SpinHistory entries={spinHistory} />
-
-        <div className="grunge-panel overflow-hidden mt-4">
-          <button
-            onClick={() => setShowPaytable((o) => !o)}
-            className="w-full px-4 py-3 flex items-center justify-between hover:bg-toxic-500/5"
-          >
-            <span className="font-display font-bold text-sm text-toxic-300 flex items-center gap-2">
-              <Layers size={16} /> ☢️ GOOP PAYTABLE
-            </span>
-            <span className="text-toxic-100/40 text-xs">{showPaytable ? 'Collapse' : 'Reveal'}</span>
+        {autoSpin && (
+          <button onClick={toggleAutoSpin} className="toxic-btn w-full py-2.5 flex items-center justify-center gap-2">
+            <Square size={16} /> STOP AUTO SPIN
           </button>
-          {showPaytable && (
+        )}
+
+        {showHistory && <SpinHistory entries={spinHistory} />}
+        {showPaytable && (
+          <div className="grunge-panel overflow-hidden">
+            <div className="px-4 py-3 flex items-center justify-between">
+              <span className="font-display font-bold text-sm text-toxic-300 flex items-center gap-2"><Layers size={16} /> TOXIC PAY TABLE</span>
+              <button onClick={() => setShowPaytable(false)} className="text-toxic-100/50 text-xs">Close</button>
+            </div>
             <div className="px-3 pb-3 space-y-2 animate-slide-up">
               <div className="grid grid-cols-12 gap-2 text-[10px] font-mono text-toxic-100/50 border-b border-toxic-900/40 pb-2">
-                <span className="col-span-5">SYMBOL</span>
-                <span className="col-span-2 text-center">MATCH 3</span>
-                <span className="col-span-2 text-center">MATCH 4</span>
-                <span className="col-span-3 text-center">MATCH 5 ☢️</span>
+                <span className="col-span-5">SYMBOL</span><span className="col-span-2 text-center">MATCH 3</span><span className="col-span-2 text-center">MATCH 4</span><span className="col-span-3 text-center">MATCH 5</span>
               </div>
               {PAYTABLE.map((sym, i) => (
                 <div key={i} className="grid grid-cols-12 gap-2 items-center px-1 py-1.5 rounded bg-ink-700/30">
                   <span className="col-span-5 font-mono text-sm flex items-center gap-2">
-                    {sym.image ? (
-                      <img src={sym.image} alt={sym.label} className="w-6 h-6 object-contain" style={{ background: 'transparent' }} />
-                    ) : sym.emoji}
-                    {sym.label}
+                    {sym.image ? <img src={sym.image} alt={sym.label} className="w-6 h-6 object-contain" /> : sym.emoji}{sym.label}
                   </span>
                   <span className="col-span-2 text-center font-mono text-toxic-200 text-sm">{sym.pays[0]}</span>
                   <span className="col-span-2 text-center font-mono text-toxic-300 text-sm">{sym.pays[1]}</span>
@@ -530,21 +535,14 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
                 <div><SpecialIcon symId="jackpot" label="= Instant Puke Points!" /></div>
               </div>
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {showDoubleUp && state.doubleUpPending && (
         <SpinWheelModal
           stake={state.doubleUpPending}
-          onWatchAd={() => {
-            setAdModal({
-              title: 'Absorb Radiation',
-              subtitle: 'Watch ad to claim your Risk Wheel reward',
-              reward: 'Claim Puke Points',
-              onComplete: () => setAdModal(null),
-            });
-          }}
+          onWatchAd={() => setAdModal({ title: 'Absorb Radiation', subtitle: 'Watch ad to claim your Risk Wheel reward', reward: 'Claim Puke Points', onComplete: () => setAdModal(null) })}
           onClaim={handleWheelResult}
           onLose={() => { setShowDoubleUp(false); handleWheelResult({ outcome: 'lose', amount: 0 }); }}
           onForfeit={handleForfeit}
@@ -554,35 +552,12 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
       <AdModal
         open={!!adModal}
         onClose={() => setAdModal(null)}
-        onComplete={() => {
-          adModal?.onComplete();
-          setAdModal(null);
-        }}
+        onComplete={() => { adModal?.onComplete(); setAdModal(null); }}
         title={adModal?.title ?? ''}
         subtitle={adModal?.subtitle}
         reward={adModal?.reward ?? ''}
       />
     </div>
-  );
-}
-
-function BonusBtn({ icon, label, sub, ad, onClick, disabled }: {
-  icon: React.ReactNode;
-  label: string;
-  sub: string;
-  ad?: boolean;
-  onClick: () => void;
-  disabled?: boolean
-}) {
-  return (
-    <button onClick={onClick} disabled={disabled} className="ghost-btn p-2.5 text-left disabled:opacity-30">
-      <div className="flex items-center gap-1.5 mb-0.5">
-        <span className="text-toxic-400">{icon}</span>
-        <span className="font-display font-bold text-xs text-toxic-200">{label}</span>
-      </div>
-      <div className="text-[10px] text-toxic-100/40 font-mono">{sub}</div>
-      {ad && <div className="ad-badge mt-1.5"><Tv size={8} /> Absorb Radiation</div>}
-    </button>
   );
 }
 
