@@ -37,6 +37,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   const [spinButtonPressed, setSpinButtonPressed] = useState(false);
   const [lastResult, setLastResult] = useState<SpinResult | null>(null);
   const [winPositions, setWinPositions] = useState<Set<string>>(new Set());
+  const [winPaths, setWinPaths] = useState<[number, number][][]>([]);
   const [winPP, setWinPP] = useState(0);
   const [showWinToast, setShowWinToast] = useState(false);
   const winToastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -110,6 +111,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
     }
     setSpinning(true);
     setWinPositions(new Set());
+    setWinPaths([]);
     setWinPP(0);
     setShowWinToast(false);
     if (winToastTimer.current) clearTimeout(winToastTimer.current);
@@ -195,6 +197,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
       res.wins.forEach((w) => w.positions.forEach(([r, row]) => posSet.add(`${r}-${row}`)));
       res.jackpot && res.grid.forEach((col, r) => col.forEach((s, row) => s === 'jackpot' && posSet.add(`${r}-${row}`)));
       setWinPositions(posSet);
+      setWinPaths(res.wins.flatMap((win) => win.paths?.length ? win.paths : [win.positions]));
       setWinPP(finalPP);
       if (finalPP > 0) {
         setShowWinToast(true);
@@ -384,6 +387,20 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
             will-change: transform;
           }
           .reel-strip-track > div { flex: 1 1 0; min-height: 0; }
+          .reel-strip-moving { animation: ptReelStripRoll var(--reel-speed, .35s) linear infinite; }
+          .reel-strip-landed { animation: none !important; transform: translateY(-75%); transition: transform 360ms cubic-bezier(.16,.78,.22,1); }
+          .pt-win-trace { position:absolute; inset:0; width:100%; height:100%; z-index:8; pointer-events:none; overflow:visible; }
+          .pt-win-trace path { fill:none; stroke:#c8ff45; stroke-width:5; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:520; stroke-dashoffset:520; animation:ptTraceWin 700ms cubic-bezier(.2,.75,.25,1) forwards; filter:drop-shadow(0 0 5px #baff32) drop-shadow(0 0 13px #74ff24); }
+          @keyframes ptTraceWin { to { stroke-dashoffset:0; } }
+          .pt-win-symbol { animation:ptWinPulse 700ms ease-in-out 2 both; }
+          @keyframes ptWinPulse { 0%,100%{filter:brightness(1);transform:scale(1)} 35%{filter:brightness(1.9);transform:scale(1.09)} 65%{filter:brightness(1.35);transform:scale(1.025)} }
+          .pt-sticky-wild { position:relative; outline:2px solid #d8ff55; border-radius:6px; box-shadow:inset 0 0 13px #9dff4b99,0 0 13px #aaff36cc; animation:ptWildHold 1.05s ease-in-out infinite alternate; }
+          .pt-sticky-wild:after { content:''; position:absolute; inset:3px; border:2px solid #d8ff5b; border-radius:6px; box-shadow:0 0 9px #c8ff38,inset 0 0 8px #c8ff38; pointer-events:none; animation:ptWildRing .85s ease-out infinite; }
+          .pt-expanded-wild { position:relative; outline:2px solid #eaff70; border-radius:6px; box-shadow:inset 0 0 22px #baff35,0 0 24px #aaff36; animation:ptWildColumnPop .82s cubic-bezier(.15,.85,.25,1) both; }
+          @keyframes ptWildHold { from{filter:brightness(1)} to{filter:brightness(1.45)} }
+          @keyframes ptWildRing { 0%{transform:scale(.82);opacity:.95} 100%{transform:scale(1.13);opacity:0} }
+          @keyframes ptWildColumnPop { 0%{opacity:.35;transform:scale(.55) rotate(-12deg);filter:brightness(1)} 55%{opacity:1;transform:scale(1.2) rotate(4deg);filter:brightness(2.1)} 100%{opacity:1;transform:scale(1) rotate(0);filter:brightness(1.25)} }
+          @media(prefers-reduced-motion:reduce){.pt-win-trace path,.pt-win-symbol,.pt-expanded-wild,.pt-sticky-wild,.pt-sticky-wild:after{animation:none!important;stroke-dashoffset:0!important}}
           @keyframes ptReelStripRoll {
             from { transform: translateY(0); }
             to { transform: translateY(-75%); }
@@ -402,12 +419,13 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
                 const isWin = animateWin && winPositions.has(`${ri}-${row}`);
                 const isStickyWild = symId === 'wild' && !!lastResult?.stickyWildPositions.some(([c, r]) => c === ri && r === row);
                 const isExpandedWild = symId === 'wild' && !!lastResult?.expandedWildColumns.includes(ri);
+                const isWinPathCell = winPositions.has(`${ri}-${row}`);
                 const isHazardRevealing = symId === 'hazard' && hazardRevealPositions.some(([c, r]) => c === ri && r === row);
                 return (
                   <div key={row} className="flex-1 min-h-0 flex items-center justify-center p-[3%]">
                     <span
-                      className={`${isWin ? 'win-symbol-pop' : ''} ${isStickyWild ? 'pt-sticky-wild' : ''} ${isExpandedWild ? 'pt-expanded-wild' : ''} ${isHazardRevealing ? 'pt-hazard-reveal' : ''}`}
-                      style={{ filter: isWin ? 'drop-shadow(0 0 8px #39ff14)' : (isStickyWild || isExpandedWild) ? 'drop-shadow(0 0 7px #caff38)' : 'none', display: 'block', width: '100%', height: '100%' }}
+                      className={`${isWin ? 'pt-win-symbol' : ''} ${isStickyWild ? 'pt-sticky-wild' : ''} ${isExpandedWild ? 'pt-expanded-wild' : ''} ${isHazardRevealing ? 'pt-hazard-reveal' : ''}`}
+                      style={{ filter: isWin ? 'drop-shadow(0 0 8px #39ff14)' : (isStickyWild || isExpandedWild) ? 'drop-shadow(0 0 7px #caff38)' : 'none', display: 'block', width: '100%', height: '100%', animationDelay: isExpandedWild ? `${row * 110}ms` : undefined }}
                     >
                       {sym.image ? (
                         <img src={sym.image} alt={sym.label} className="w-full h-full object-contain" style={{ background: 'transparent', display: 'block' }} />
@@ -433,6 +451,13 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
               );
             })}
           </div>
+          {winPaths.length > 0 && !spinning && (
+            <svg className="pt-win-trace" viewBox="0 0 500 300" preserveAspectRatio="none" aria-hidden="true">
+              {winPaths.map((path, index) => (
+                <path key={index} d={path.map(([col, row], point) => `${point ? 'L' : 'M'}${col * 100 + 50} ${row * 100 + 50}`).join(' ')} style={{ animationDelay: `${index * 420}ms` }} />
+              ))}
+            </svg>
+          )}
         </div>
 
         {showWinToast && winPP > 0 && (
