@@ -78,7 +78,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   const [lastResult, setLastResult] = useState<SpinResult | null>(null);
   const [winPositions, setWinPositions] = useState<Set<string>>(new Set());
   const [winPP, setWinPP] = useState(0);
-  const [showJackpot, setShowJackpot] = useState<string | null>(null);
+  const [showJackpot, setShowJackpot] = useState<{ type: string; amount: number } | null>(null);
   const [showRadiationSweep, setShowRadiationSweep] = useState(false);
   const [showDoubleUp, setShowDoubleUp] = useState(false);
   const [adModal, setAdModal] = useState<null | { title: string; subtitle?: string; reward: string; onComplete: () => void }>(null);
@@ -252,7 +252,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         toast('success', `${res.freeSpinsAwarded} Toxic Twists!`, 'Contamination scatter triggered ☢️');
       }
       if (res.jackpot) {
-        setShowJackpot(res.jackpot.type);
+        setShowJackpot({ type: res.jackpot.type, amount: res.jackpot.amount });
         actions.recordJackpot();
         setTimeout(() => setShowJackpot(null), 3000);
       }
@@ -696,6 +696,32 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         />
       )}
 
+      {showRadiationSweep && (
+        <RadiationSweepScreen
+          onClose={() => setShowRadiationSweep(false)}
+          onBank={handleRadiationSweepBank}
+        />
+      )}
+
+      {showJackpot && (
+        <div className="fixed inset-0 z-[1240] flex items-center justify-center bg-black/75 p-5" role="dialog" aria-modal="true" aria-label="Toxic Jackpot">
+          <div className="w-full max-w-sm rounded-2xl border-2 border-yellow-300 bg-[#15100b] p-6 text-center shadow-[0_0_35px_#facc15aa]">
+            <div className="text-xs font-black tracking-[0.25em] text-yellow-200">TOXIC JACKPOT</div>
+            <div className="my-3 text-4xl font-black uppercase text-yellow-300">{showJackpot.type}</div>
+            <div className="text-2xl font-black text-white">+{formatPP(showJackpot.amount)} PP</div>
+            <div className="mt-2 text-xs text-yellow-100/70">Added to your Contagion Vault</div>
+            <button onClick={() => setShowJackpot(null)} className="mt-5 rounded-lg border border-yellow-300/70 bg-yellow-400/15 px-6 py-2 text-sm font-bold text-yellow-100">CONTINUE</button>
+          </div>
+        </div>
+      )}
+
+      {showRadiationSweep && (
+        <RadiationSweepScreen
+          onClose={() => setShowRadiationSweep(false)}
+          onBank={handleRadiationSweepBank}
+        />
+      )}
+
       <AdModal
         open={!!adModal}
         onClose={() => setAdModal(null)}
@@ -784,12 +810,6 @@ function SpinHistory({ entries }: { entries: any[] }) {
             })
           )}
         </div>
-      )}
-      {showRadiationSweep && (
-        <RadiationSweepScreen
-          onClose={() => setShowRadiationSweep(false)}
-          onBank={handleRadiationSweepBank}
-        />
       )}
     </div>
   );
