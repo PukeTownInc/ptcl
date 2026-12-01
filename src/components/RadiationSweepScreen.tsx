@@ -37,13 +37,15 @@ export function RadiationSweepScreen({ onClose, onBank }: Props) {
   const [finished, setFinished] = useState(false);
   const [lost, setLost] = useState(false);
   const [banked, setBanked] = useState(false);
+  const [awaitingChoice, setAwaitingChoice] = useState(false);
+  const [bankedRewards, setBankedRewards] = useState({ pp: 0, spins: 0, xp: 0 });
 
   const safeCount = revealed.filter((index) => tiles[index].type !== 'trap').length;
-  const awaitingChoice = safeCount > 0 && !finished;
 
   function bankLoot() {
     if (finished || pending.pp + pending.spins + pending.xp === 0) return;
     onBank(pending);
+    setBankedRewards(pending);
     setPending({ pp: 0, spins: 0, xp: 0 });
     setFinished(true);
     setBanked(true);
@@ -54,6 +56,7 @@ export function RadiationSweepScreen({ onClose, onBank }: Props) {
     if (awaitingChoice) return;
     const tile = tiles[index];
     setRevealed((prev) => [...prev, index]);
+    setAwaitingChoice(false);
     if (tile.type === 'trap') {
       setPending({ pp: 0, spins: 0, xp: 0 });
       setFinished(true);
@@ -62,6 +65,7 @@ export function RadiationSweepScreen({ onClose, onBank }: Props) {
     }
     const amount = REWARDS[tile.type];
     setPending((prev) => ({ ...prev, [tile.type]: prev[tile.type] + amount }));
+    setAwaitingChoice(true);
     if (safeCount + 1 === 6) {
       // All six safe tiles are collected: secure them automatically.
       onBank({
@@ -72,6 +76,7 @@ export function RadiationSweepScreen({ onClose, onBank }: Props) {
       setPending({ pp: 0, spins: 0, xp: 0 });
       setFinished(true);
       setBanked(true);
+      setBankedRewards({ pp: pending.pp + (tile.type === 'pp' ? amount : 0), spins: pending.spins + (tile.type === 'spins' ? amount : 0), xp: pending.xp + (tile.type === 'xp' ? amount : 0) });
     }
   }
 
@@ -109,13 +114,13 @@ export function RadiationSweepScreen({ onClose, onBank }: Props) {
         </div>
         {awaitingChoice && (
           <div className="absolute bottom-[2%] left-[24%] z-30 flex w-[52%] gap-3">
-            <button onClick={() => setRevealed((prev) => [...prev])} className="flex-1 rounded-lg border border-lime-300 bg-[#183000] px-3 py-2 text-xs font-black text-white">PICK AGAIN</button>
+            <button onClick={() => setAwaitingChoice(false)} className="flex-1 rounded-lg border border-lime-300 bg-[#183000] px-3 py-2 text-xs font-black text-white">PICK AGAIN</button>
             <button onClick={bankLoot} className="flex-1 rounded-lg border border-lime-300 bg-[#365d00] px-3 py-2 text-xs font-black text-white">TAKE LOOT</button>
           </div>
         )}
         {(lost || banked) && (
           <div className="absolute left-1/2 top-[2%] z-40 w-[min(78%,420px)] -translate-x-1/2 rounded-lg border-2 border-lime-300 bg-[#100c18f5] p-2 text-center text-xs font-black shadow-xl">
-            {lost ? <>TOXIC WASTE TRAP — GAME OVER<small className="block font-medium">All unbanked loot lost. Banked balances are safe.</small></> : <>LOOT BANKED<small className="block font-medium">+{pending.pp} PP · +{pending.spins} spins · +{pending.xp} XP</small></>}
+            {lost ? <>TOXIC WASTE TRAP — GAME OVER<small className="block font-medium">All unbanked loot lost. Banked balances are safe.</small></> : <>LOOT BANKED<small className="block font-medium">+{bankedRewards.pp} PP · +{bankedRewards.spins} spins · +{bankedRewards.xp} XP</small></>}
             <button onClick={onClose} className="mt-2 rounded-md border border-lime-300 bg-[#365d00] px-4 py-1">RETURN TO REELS</button>
           </div>
         )}
