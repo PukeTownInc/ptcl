@@ -398,6 +398,32 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
           style={{ top: '68.2%', left: '5.5%', width: '27%', height: '8.9%' }}
         />
 
+        {/* Live available-spin count over the Free Spins artwork panel */}
+        <div
+          className="absolute z-20 flex items-center justify-center pointer-events-none"
+          aria-live="polite"
+          aria-label={`${state.spinsRemaining + freeSpinsLeft} spins available`}
+          style={{
+            left: '56.5%',
+            top: '83.0%',
+            width: '17.5%',
+            height: '5.8%',
+          }}
+        >
+          <span
+            className="font-display font-black tabular-nums"
+            style={{
+              color: '#d8ff55',
+              fontSize: 'clamp(19px, 5.1vw, 31px)',
+              lineHeight: 1,
+              textShadow: '0 0 5px #39ff14, 0 0 12px #39ff14, 2px 2px 2px #061000',
+              WebkitTextStroke: '0.6px #172500',
+            }}
+          >
+            {state.spinsRemaining + freeSpinsLeft}
+          </span>
+        </div>
+
         {/* Dedicated Spin artwork overlay */}
         <button
           type="button"
