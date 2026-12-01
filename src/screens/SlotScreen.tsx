@@ -84,13 +84,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   const [activeWinIndex, setActiveWinIndex] = useState(0);
   const reelsRef = useRef<HTMLDivElement>(null);
   const [reelPhases, setReelPhases] = useState<ReelPhase[]>(['idle', 'idle', 'idle', 'idle', 'idle']);
-  const [cyclingSymbols, setCyclingSymbols] = useState<SymbolId[][]>(() => {
-    const init: SymbolId[][] = [];
-    for (let r = 0; r < 5; r++) init.push(engine.randomReelStrip(REEL_DISPLAY));
-    return init;
-  });
   const [spinStrips, setSpinStrips] = useState<SymbolId[][]>([]);
-  const cycleInterval = useRef<ReturnType<typeof setInterval> | null>(null);
   const stopTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [autoSpin, setAutoSpin] = useState(false);
   const [turbo, setTurbo] = useState(false);
@@ -103,7 +97,6 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
 
   useEffect(() => {
     return () => {
-      if (cycleInterval.current) clearInterval(cycleInterval.current);
       stopTimers.current.forEach(clearTimeout);
     };
   }, []);
