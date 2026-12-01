@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw, Layers, Play, Flame, Square, History, Timer } from 'lucide-react';
-import type { GameState, SpinResult, SymbolId, WinLine } from '../types';
+import type { GameState, Screen, SpinResult, SymbolId, WinLine } from '../types';
 import { MIN_UNLOCK_PP, SYMBOLS, formatPP } from '../constants';
 import * as engine from '../slotEngine';
 import type { GameActions } from '../useGameState';
@@ -61,7 +61,7 @@ function HistorySymbolIcon({ symId }: { symId: SymbolId }) {
   );
 }
 
-export function SlotScreen({ state, actions }: { state: GameState; actions: GameActions }) {
+export function SlotScreen({ state, actions }: { state: GameState; actions: GameActions; onNavigate?: (screen: Screen) => void }) {
   const toast = useToast();
   const [grid, setGrid] = useState<SymbolId[][]>(() => {
     const init: SymbolId[][] = [];
@@ -295,7 +295,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   };
 
   const handleWatchAd = () => {
-    if (state.spinsRemaining > 0 || spinning) return;
+    if (state.spinsRemaining + freeSpinsLeft > 0 || spinning) return;
     toast('info', 'Rewarded Ads Unavailable', 'The rewarded-ad provider is not connected yet. No spins have been granted.');
   };
 
@@ -367,7 +367,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         <button
           type="button"
           onClick={handleWatchAd}
-          disabled={state.spinsRemaining > 0 || spinning}
+          disabled={state.spinsRemaining + freeSpinsLeft > 0 || spinning}
           aria-label="Watch an advert to receive 15 to 25 spins"
           className="absolute z-20 disabled:opacity-50"
           style={{ top: '62.4%', left: '5.5%', width: '27%', height: '8.9%' }}
@@ -396,7 +396,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
           style={{ top: '62.4%', left: '67.5%', width: '27%', height: '8.9%' }}
         >
           <span className="sr-only">{autoSpin ? 'Auto spin on' : 'Auto spin off'}</span>
-          {autoSpin && <span className="absolute inset-0 rounded-xl border-2 border-lime-300/80 shadow-[0_0_18px_#39ff14] pointer-events-none" />}
+          {autoSpin && <span className="absolute inset-0 flex items-center justify-center rounded-xl border-2 border-lime-300/80 bg-black/90 text-lime-300 font-display font-black text-sm shadow-[0_0_18px_#39ff14] pointer-events-none">AUTO SPIN: ON</span>}
         </button>
 
         {/* Bottom artwork panels are transparent interactive hit areas */}
