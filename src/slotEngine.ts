@@ -2,10 +2,10 @@ import type { SlotSymbol, SpinResult, SymbolId, WinLine } from './types';
 import { JACKPOT_TYPES, JACKPOT_WEIGHTS, REEL_COUNT, ROW_COUNT, SYMBOLS } from './constants';
 
 const REGULAR_IDS: SymbolId[] = [
-  'puke', 'slime', 'sneeze', 'tp', 'pill', 'germ',
+  'cashlab', 'beetle', 'wastepit', 'toxiccloud', 'puke', 'slime', 'sneeze', 'tp', 'pill', 'germ',
   'beaker', 'vomit', 'toxic', 'barrel', 'warn', 'rich',
 ];
-const SPECIAL_IDS: SymbolId[] = ['wild', 'scatter', 'bonus', 'hazard', 'jackpot'];
+const SPECIAL_IDS: SymbolId[] = ['wild', 'scatter', 'bonus', 'hazard', 'radiationSweep'];
 
 const ALL_IDS = [...REGULAR_IDS, ...SPECIAL_IDS];
 const TOTAL_WEIGHT = ALL_IDS.reduce((s, id) => s + SYMBOLS[id].weight, 0);
