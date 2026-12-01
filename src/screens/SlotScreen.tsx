@@ -13,7 +13,7 @@ import { RadiationSweepScreen } from '../components/RadiationSweepScreen';
 const REEL_DISPLAY = 3;
 type ReelPhase = 'idle' | 'spinning' | 'stopped';
 type SpinHistoryEntry =
-  | { kind: 'spin'; pp: number; symbols: string[]; multiplied?: boolean; multiplier?: string | null }
+  | { kind: 'spin'; pp: number; symbols: string[]; grid: SymbolId[][]; winCells: [number, number][]; winPaths: [number, number][][]; multiplied?: boolean; multiplier?: string | null }
   | { kind: 'double'; pp: number }
   | { kind: 'half'; pp: number }
   | { kind: 'safe'; pp: number }
@@ -273,6 +273,9 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         kind: 'spin',
         pp: finalPP,
         symbols: winSymbols,
+        grid: res.grid.map((col) => [...col]),
+        winCells: [...new Set(res.wins.flatMap((win) => win.positions.map(([reel, row]) => `${reel}-${row}`)))].map((key) => key.split('-').map(Number) as [number, number]),
+        winPaths: res.wins.flatMap((win) => win.paths?.length ? win.paths : [win.positions]),
         multiplied: hadPotAccel || hadHotStreak,
         multiplier: hadPotAccel ? 'x2' : hadHotStreak ? 'x1.5' : null,
       }, ...prev].slice(0, MAX_HISTORY));
@@ -636,36 +639,8 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         )}
 
 
-        {showHistory && <SpinHistory entries={spinHistory} />}
-        {showPaytable && (
-          <div className="grunge-panel overflow-hidden">
-            <div className="px-4 py-3 flex items-center justify-between">
-              <span className="font-display font-bold text-sm text-toxic-300 flex items-center gap-2"><Layers size={16} /> TOXIC PAY TABLE</span>
-              <button onClick={() => setShowPaytable(false)} className="text-toxic-100/50 text-xs">Close</button>
-            </div>
-            <div className="px-3 pb-3 space-y-2 animate-slide-up">
-              <div className="grid grid-cols-12 gap-2 text-[10px] font-mono text-toxic-100/50 border-b border-toxic-900/40 pb-2">
-                <span className="col-span-5">SYMBOL</span><span className="col-span-2 text-center">MATCH 3</span><span className="col-span-2 text-center">MATCH 4</span><span className="col-span-3 text-center">MATCH 5</span>
-              </div>
-              {PAYTABLE.map((sym, i) => (
-                <div key={i} className="grid grid-cols-12 gap-2 items-center px-1 py-1.5 rounded bg-ink-700/30">
-                  <span className="col-span-5 font-mono text-sm flex items-center gap-2">
-                    {sym.image ? <img src={sym.image} alt={sym.label} className="w-6 h-6 object-contain" /> : sym.emoji}{sym.label}
-                  </span>
-                  <span className="col-span-2 text-center font-mono text-toxic-200 text-sm">{sym.pays[0]}</span>
-                  <span className="col-span-2 text-center font-mono text-toxic-300 text-sm">{sym.pays[1]}</span>
-                  <span className="col-span-3 text-center font-mono text-toxic-400 font-bold text-sm">{sym.pays[2]}</span>
-                </div>
-              ))}
-              <div className="mt-3 pt-3 border-t border-toxic-900/40 text-[10px] font-mono text-toxic-100/50 space-y-1.5 px-1">
-                <div><SpecialIcon symId="wild" label="= substitutes for any symbol" /></div>
-                <div><SpecialIcon symId="scatter" label="= Free Toxic Twists" /></div>
-                <div><SpecialIcon symId="hazard" label="= Mystery Goop" /></div>
-                <div><SpecialIcon symId="jackpot" label="= Instant Puke Points!" /></div>
-              </div>
-            </div>
-          </div>
-        )}
+        {showHistory && <SpinHistory entries={spinHistory} onClose={() => setShowHistory(false)} />}
+        {showPaytable && <PaytableModal onClose={() => setShowPaytable(false)} />}
       </div>
 
       {showDoubleUp && state.doubleUpPending && (
@@ -709,83 +684,121 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   );
 }
 
-function SpinHistory({ entries }: { entries: any[] }) {
-  const [open, setOpen] = useState(true);
+const SOURCE_MODAL_STYLES = `
+.pt-source-modal-shade{position:fixed;z-index:1300;inset:0;background:#000d;display:flex;align-items:center;justify-content:center;padding:18px;overflow-y:auto}
+.pt-source-modal{width:min(92vw,400px);max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;padding:20px;border:2px solid #a9ff35;border-radius:13px;background:linear-gradient(145deg,#17270d,#030603 70%);box-shadow:0 0 35px #75ff3855;line-height:1.4;text-align:center;color:#e7f4d8}
+.pt-source-modal h2{margin:0 0 10px;color:#dfff4c;font-size:22px;text-shadow:0 0 10px #8cff37}
+.pt-source-modal p{font-size:13px;color:#e7f4d8}
+.pt-source-modal button{border:1px solid #c8ff54;border-radius:7px;padding:10px 22px;background:#a5ff35;color:#091401;font-weight:1000}
+.pt-source-paytable-list{display:grid;gap:7px;margin:12px 0}
+.pt-source-pay-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;align-items:center;padding:7px 8px;border:1px solid #31521c;border-radius:8px;background:#091006;font-size:11px;color:#eaffd8;text-align:left}
+.pt-source-pay-symbol{display:flex;align-items:center;gap:7px;min-width:0;font-weight:800}
+.pt-source-pay-symbol img{width:34px;height:34px;object-fit:contain}
+.pt-source-pay-row b{color:#b7ff58}
+.pt-source-specials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0;text-align:left}
+.pt-source-special{display:flex;align-items:center;gap:8px;padding:7px;border:1px solid #4b285c;border-radius:8px;background:#10091a;font-size:11px}
+.pt-source-special img{width:38px;height:38px;object-fit:contain;flex:none}
+.pt-source-special small{display:block;color:#b9b0c2;font-size:9px;line-height:1.35;margin-top:2px}
+.pt-source-history-list{display:grid;gap:10px;text-align:left}
+.pt-source-history-entry{padding:9px;border:1px solid #31521c;border-radius:9px;background:#091006}
+.pt-source-history-meta{display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-bottom:7px;color:#dfffbd}
+.pt-source-history-meta strong{color:#b7ff58}
+.pt-source-history-grid{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+.pt-source-history-trace{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;overflow:visible}
+.pt-source-history-trace path{fill:none;stroke:#c8ff45;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px #baff32) drop-shadow(0 0 7px #74ff24)}
+.pt-source-history-col{display:grid;grid-template-rows:repeat(3,1fr);gap:3px}
+.pt-source-history-col img{width:100%;aspect-ratio:1;object-fit:contain;background:#10170d;border-radius:4px}
+.pt-source-history-col img.is-win{outline:2px solid #f5ff68;outline-offset:-2px;background:linear-gradient(145deg,#536b08,#d7ff37 48%,#314800);box-shadow:inset 0 0 12px #efff69,0 0 9px #d7ff37;filter:brightness(1.28) drop-shadow(0 0 4px #d7ff37)}
+@media(max-width:450px){.pt-source-modal{padding:16px}.pt-source-pay-row{gap:5px;font-size:10px}.pt-source-pay-symbol img{width:30px;height:30px}}
+`;
+
+function SourceModalFrame({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (
-    <div className="grunge-panel overflow-hidden">
-      <button onClick={() => setOpen((o) => !o)} className="w-full px-4 py-3 flex items-center justify-between hover:bg-toxic-500/5">
-        <span className="font-display font-bold text-sm text-toxic-300 flex items-center gap-2"><History size={16} /> Contamination Log</span>
-        <span className="text-toxic-100/40 text-xs">{open ? 'Hide' : 'Reveal'}</span>
-      </button>
-      {open && (
-        <div className="px-3 pb-3 space-y-1 max-h-64 overflow-y-auto">
-          {entries.length === 0 ? (
-            <p className="text-[11px] text-toxic-100/30 font-mono text-center py-4">No contamination yet — start the infection!</p>
-          ) : (
-            entries.map((entry, i) => {
-              if (entry.kind === 'spin') {
-                return (
-                  <div key={i} className={`flex items-center justify-between px-2 py-1.5 rounded ${entry.multiplied ? 'bg-radioactive-500/10 border border-radioactive-600/30' : 'bg-ink-700/40'}`}>
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="text-[10px] font-mono text-toxic-100/30 shrink-0">#{entries.length - i}</span>
-                      {entry.pp > 0 && entry.symbols.length > 0 ? (
-                        <span className="flex items-center gap-1">
-                          {entry.symbols.map((symId: string, idx: number) => (
-                            <HistorySymbolIcon key={idx} symId={symId as SymbolId} />
-                          ))}
-                          {entry.multiplied && entry.multiplier && (
-                            <span className="text-radioactive-400 text-[10px] font-bold font-mono px-1 py-0.5 rounded bg-radioactive-500/15 border border-radioactive-600/30">
-                              ☢️ {entry.multiplier}
-                            </span>
-                          )}
-                        </span>
-                      ) : (
-                        <span className="text-[11px] font-mono text-toxic-100/30">No contamination</span>
-                      )}
-                    </div>
-                    <span className={`font-mono text-sm tabular-nums ${entry.multiplied ? 'text-radioactive-400 font-bold' : 'text-toxic-300'}`}>+{formatPP(entry.pp)}</span>
-                  </div>
-                );
-              } else if (entry.kind === 'double') {
-                return (
-                  <div key={i} className="flex items-center justify-between px-2 py-1.5 rounded bg-toxic-500/10 border border-toxic-500/30">
-                    <span className="text-sm font-mono text-toxic-400">☢️ DOUBLED!</span>
-                    <span className="font-mono text-sm text-toxic-400 font-bold tabular-nums">+{formatPP(entry.pp)}</span>
-                  </div>
-                );
-              } else if (entry.kind === 'half') {
-                return (
-                  <div key={i} className="flex items-center justify-between px-2 py-1.5 rounded bg-hazard-amber/10 border border-hazard-amber/30">
-                    <span className="text-sm font-mono text-hazard-amber">⚠️ HALVED</span>
-                    <span className="font-mono text-sm text-hazard-amber tabular-nums">+{formatPP(entry.pp)}</span>
-                  </div>
-                );
-              } else if (entry.kind === 'safe') {
-                return (
-                  <div key={i} className="flex items-center justify-between px-2 py-1.5 rounded bg-radioactive-500/10 border border-radioactive-600/30">
-                    <span className="text-sm font-mono text-radioactive-400">☣️ SECURED</span>
-                    <span className="font-mono text-sm text-radioactive-400 tabular-nums">+{formatPP(entry.pp)}</span>
-                  </div>
-                );
-              } else if (entry.kind === 'forfeit') {
-                return (
-                  <div key={i} className="flex items-center justify-between px-2 py-1.5 rounded bg-red-900/20 border border-red-800/30">
-                    <span className="text-sm font-mono text-red-400">☣️ FORFEITED</span>
-                    <span className="font-mono text-sm text-red-400">— 0 —</span>
-                  </div>
-                );
-              } else {
-                return (
-                  <div key={i} className="flex items-center justify-between px-2 py-1.5 rounded bg-red-900/20 border border-red-800/30">
-                    <span className="text-sm font-mono text-red-400">☠️ SPILLED</span>
-                    <span className="font-mono text-sm text-red-400">— 0 —</span>
-                  </div>
-                );
-              }
-            })
-          )}
-        </div>
-      )}
+    <div className="pt-source-modal-shade" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <style>{SOURCE_MODAL_STYLES}</style>
+      <section className="pt-source-modal" role="dialog" aria-modal="true" aria-label={title}>
+        <h2>{title}</h2>
+        {children}
+        <button type="button" onClick={onClose}>CONTINUE</button>
+      </section>
     </div>
+  );
+}
+
+function PaytableModal({ onClose }: { onClose: () => void }) {
+  const regular = Object.values(SYMBOLS).filter((sym) => !sym.isSpecial).sort((a, b) => b.pays[2] - a.pays[2] || b.pays[1] - a.pays[1] || b.pays[0] - a.pays[0]);
+  const specialDescriptions: Record<string, string> = {
+    wild: 'Substitutes for regular symbols and sticks for one spin',
+    scatter: '3+ award 6/10/15 free spins',
+    bonus: '3+ on separate reels trigger a bonus',
+    hazard: 'Reveals a regular symbol',
+    radiationSweep: '3 matching symbols unlock Radiation Sweep',
+    jackpot: '3+ award a demo jackpot',
+  };
+  const specials = Object.values(SYMBOLS).filter((sym) => sym.isSpecial);
+  return (
+    <SourceModalFrame title="TOXIC PAYTABLE" onClose={onClose}>
+      <p>Three, four or five matching regular symbols from the left award the listed fixed Puke Points. Puke Wilds substitute for regular symbols and stick in place for the next spin.</p>
+      <div className="pt-source-paytable-list">
+        {regular.map((sym) => (
+          <div className="pt-source-pay-row" key={sym.id}>
+            <div className="pt-source-pay-symbol"><img src={sym.image} alt={sym.label} /><span>{sym.label}</span></div>
+            <span>3: {sym.pays[0]} PP</span><span>4: {sym.pays[1]} PP</span><b>5: {sym.pays[2]} PP</b>
+          </div>
+        ))}
+      </div>
+      <div className="pt-source-specials">
+        {specials.map((sym) => (
+          <div className="pt-source-special" key={sym.id}>
+            <img src={sym.image} alt={sym.label} />
+            <span><b>{sym.label}</b><small>{specialDescriptions[sym.id] ?? ''}</small></span>
+          </div>
+        ))}
+      </div>
+      <p>Local visual demo only.</p>
+    </SourceModalFrame>
+  );
+}
+
+function SpinHistory({ entries, onClose }: { entries: SpinHistoryEntry[]; onClose: () => void }) {
+  return (
+    <SourceModalFrame title="SPIN HISTORY" onClose={onClose}>
+      {entries.length ? (
+        <div className="pt-source-history-list">
+          {entries.map((entry, i) => entry.kind === 'spin' ? (
+            <article className="pt-source-history-entry" key={i}>
+              <div className="pt-source-history-meta">
+                <b>#{entries.filter((item) => item.kind === 'spin').length - entries.slice(0, i).filter((item) => item.kind === 'spin').length}</b>
+                <strong>{entry.pp > 0 ? '+' + formatPP(entry.pp) + ' points' : 'NO WIN'}</strong>
+              </div>
+              {entry.grid?.length ? (
+                <div className="pt-source-history-grid">
+                  {entry.grid.map((col, colIndex) => (
+                    <div className="pt-source-history-col" key={colIndex}>
+                      {col.map((symId, rowIndex) => {
+                        const sym = SYMBOLS[symId];
+                        const isWin = entry.winCells.some(([wc, wr]) => wc === colIndex && wr === rowIndex);
+                        return <img key={rowIndex} className={isWin ? 'is-win' : ''} src={sym.image} alt={sym.label + (isWin ? ' — winning symbol' : '')} title={sym.label + (isWin ? ' — winning symbol' : '')} />;
+                      })}
+                    </div>
+                  ))}
+                  {entry.winPaths.length > 0 && (
+                    <svg className="pt-source-history-trace" viewBox="0 0 500 300" preserveAspectRatio="none">
+                      {entry.winPaths.map((path, pathIndex) => (
+                        <path key={pathIndex} d={path.map(([col, row], j) => (j ? 'L' : 'M') + (col * 100 + 50) + ' ' + (row * 100 + 50)).join(' ')} />
+                      ))}
+                    </svg>
+                  )}
+                </div>
+              ) : <p>Spin result unavailable.</p>}
+            </article>
+          ) : (
+            <article className="pt-source-history-entry" key={i}>
+              <div className="pt-source-history-meta"><b>{entry.kind.toUpperCase()}</b><strong>{entry.pp > 0 ? '+' + formatPP(entry.pp) + ' points' : 'NO WIN'}</strong></div>
+            </article>
+          ))}
+        </div>
+      ) : <p>No spins recorded yet. Press SPIN to begin.</p>}
+    </SourceModalFrame>
   );
 }
