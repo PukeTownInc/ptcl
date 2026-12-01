@@ -90,7 +90,28 @@ export function spin(stickyPositions: [number, number][] = []): SpinResult {
 
   const initialGrid = grid.map((reel) => [...reel]);
 
-  // Each reel containing a Wild independently has a 50% chance to expand.
+  // Trigger counts are based on the landed symbols, before Hazard mutations.
+  const landedScatterCount = countScatters(grid);
+  const landedBonusReelCount = grid.filter((reel) => reel.includes('bonus')).length;
+  const landedJackpotCount = grid.flat().filter((id) => id === 'jackpot').length;
+  const landedRadiationSweepCount = grid.flat().filter((id) => id === 'radiationSweep').length;
+
+  // Resolve each Hazard independently, matching the source game's reveal phase.
+  const hazardPositions: [number, number][] = [];
+  const hazardReveals: { position: [number, number]; symbol: SymbolId }[] = [];
+  for (let reel = 0; reel < REEL_COUNT; reel++) {
+    for (let row = 0; row < ROW_COUNT; row++) {
+      if (grid[reel][row] !== 'hazard') continue;
+      const position: [number, number] = [reel, row];
+      hazardPositions.push(position);
+      const symbol = REGULAR_IDS[Math.floor(Math.random() * REGULAR_IDS.length)];
+      hazardReveals.push({ position, symbol });
+      grid[reel][row] = symbol;
+    }
+  }
+  const hazardResolvedGrid = grid.map((reel) => [...reel]);
+
+  // Wild expansion happens only after the Hazard reveal has completed.
   const wildColumns = grid
     .map((reel, index) => reel.includes('wild') ? index : -1)
     .filter((index) => index >= 0);
@@ -100,46 +121,23 @@ export function spin(stickyPositions: [number, number][] = []): SpinResult {
   }
 
   const wins = evaluateWays(grid);
-  const scatterCount = countScatters(grid);
-
-  let totalPP = wins.reduce((s, w) => s + w.pp, 0);
+  const scatterCount = landedScatterCount;
+  let totalPP = wins.reduce((sum, win) => sum + win.pp, 0);
   let freeSpinsAwarded = 0;
   let bonusAwarded: number | null = null;
   let jackpot: SpinResult['jackpot'] = null;
 
-  // Scatter free spins: 3=6, 4=10, 5=15
   if (scatterCount >= 3) {
     freeSpinsAwarded = scatterCount >= 5 ? 15 : scatterCount >= 4 ? 10 : 6;
   }
 
-  // Toxic Bonus is a feature trigger only in the source HTML.
-  // It does not grant an additional PP, spins, or multiplier.
-
-  // Hazard mystery symbol: all hazard symbols on grid reveal same random regular symbol
-  let hazardPositions: [number, number][] = [];
-  const hazardReveals: { position: [number, number]; symbol: SymbolId }[] = [];
-  for (let r = 0; r < REEL_COUNT; r++) for (let row = 0; row < ROW_COUNT; row++) if (grid[r][row] === 'hazard') hazardPositions.push([r, row]);
-  if (hazardPositions.length > 0) {
-    for (const [r, row] of hazardPositions) {
-      const reveal = REGULAR_IDS[Math.floor(Math.random() * REGULAR_IDS.length)];
-      hazardReveals.push({ position: [r, row], symbol: reveal });
-      grid[r][row] = reveal;
-    }
-    // re-evaluate after reveal, replacing the original wins
-    const revealedWins = evaluateWays(grid);
-    wins.length = 0;
-    wins.push(...revealedWins);
-    totalPP = wins.reduce((s, w) => s + w.pp, 0);
-  }
-
-  // Jackpot symbol: 3+ on grid triggers jackpot
-  let jackpotCount = 0;
-  for (let r = 0; r < REEL_COUNT; r++) for (let row = 0; row < ROW_COUNT; row++) if (grid[r][row] === 'jackpot') jackpotCount++;
-  if (jackpotCount >= 3) {
-    const jp = pickJackpot()!;
+  // Toxic Bonus remains a feature trigger only; it grants no invented reward.
+  if (landedJackpotCount >= 3) {
+    const jp = pickJackpot();
     jackpot = jp;
     totalPP += jp.amount;
   }
+
 
   // No consolation prize — losing spins pay 0 PP
   const xpGained = 1;
@@ -148,6 +146,7 @@ export function spin(stickyPositions: [number, number][] = []): SpinResult {
     grid,
     initialGrid,
     hazardReveals,
+    hazardResolvedGrid,
     wins,
     totalPP,
     xpGained,
@@ -155,8 +154,8 @@ export function spin(stickyPositions: [number, number][] = []): SpinResult {
     freeSpinsAwarded,
     bonusAwarded,
     scatterCount,
-    radiationSweepCount: grid.flat().filter((id) => id === 'radiationSweep').length,
-    bonusReelCount: grid.filter((reel) => reel.includes('bonus')).length,
+    radiationSweepCount: landedRadiationSweepCount,
+    bonusReelCount: landedBonusReelCount,
     hazardPositions,
     stickyWildPositions: grid.flatMap((reel, reelIndex) => reel
       .map((id, rowIndex) => id === 'wild' && !stickyPositions.some(([c, r]) => c === reelIndex && r === rowIndex) ? [reelIndex, rowIndex] as [number, number] : null)
