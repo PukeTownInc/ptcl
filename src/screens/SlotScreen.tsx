@@ -394,13 +394,11 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
           @keyframes ptTraceWin { to { stroke-dashoffset:0; } }
           .pt-win-symbol { animation:ptWinPulse 700ms ease-in-out 2 both; }
           @keyframes ptWinPulse { 0%,100%{filter:brightness(1);transform:scale(1)} 35%{filter:brightness(1.9);transform:scale(1.09)} 65%{filter:brightness(1.35);transform:scale(1.025)} }
-          .pt-sticky-wild { position:relative; outline:2px solid #d8ff55; border-radius:6px; box-shadow:inset 0 0 13px #9dff4b99,0 0 13px #aaff36cc; animation:ptWildHold 1.05s ease-in-out infinite alternate; }
-          .pt-sticky-wild:after { content:''; position:absolute; inset:3px; border:2px solid #d8ff5b; border-radius:6px; box-shadow:0 0 9px #c8ff38,inset 0 0 8px #c8ff38; pointer-events:none; animation:ptWildRing .85s ease-out infinite; }
-          .pt-expanded-wild { position:relative; outline:2px solid #eaff70; border-radius:6px; box-shadow:inset 0 0 22px #baff35,0 0 24px #aaff36; animation:ptWildColumnPop .82s cubic-bezier(.15,.85,.25,1) both; }
+          .pt-sticky-wild { animation:ptWildHold 1.05s ease-in-out infinite alternate; }
+          .pt-expanded-wild { animation:ptWildColumnPop .82s cubic-bezier(.15,.85,.25,1) both; }
           @keyframes ptWildHold { from{filter:brightness(1)} to{filter:brightness(1.45)} }
-          @keyframes ptWildRing { 0%{transform:scale(.82);opacity:.95} 100%{transform:scale(1.13);opacity:0} }
           @keyframes ptWildColumnPop { 0%{opacity:.35;transform:scale(.55) rotate(-12deg);filter:brightness(1)} 55%{opacity:1;transform:scale(1.2) rotate(4deg);filter:brightness(2.1)} 100%{opacity:1;transform:scale(1) rotate(0);filter:brightness(1.25)} }
-          @media(prefers-reduced-motion:reduce){.pt-win-trace path,.pt-win-symbol,.pt-expanded-wild,.pt-sticky-wild,.pt-sticky-wild:after{animation:none!important;stroke-dashoffset:0!important}}
+          @media(prefers-reduced-motion:reduce){.pt-win-trace path,.pt-win-symbol,.pt-expanded-wild,.pt-sticky-wild,}
           @keyframes ptReelStripRoll {
             from { transform: translateY(0); }
             to { transform: translateY(-75%); }
@@ -424,7 +422,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
                   <div key={row} className="flex-1 min-h-0 flex items-center justify-center p-[3%]">
                     <span
                       className={`${isWin ? 'pt-win-symbol' : ''} ${isStickyWild ? 'pt-sticky-wild' : ''} ${isExpandedWild ? 'pt-expanded-wild' : ''} ${isHazardRevealing ? 'pt-hazard-reveal' : ''}`}
-                      style={{ filter: isWin ? 'drop-shadow(0 0 8px #39ff14)' : (isStickyWild || isExpandedWild) ? 'drop-shadow(0 0 7px #caff38)' : 'none', display: 'block', width: '100%', height: '100%', animationDelay: isExpandedWild ? `${row * 110}ms` : undefined }}
+                      style={{ filter: isWin ? 'drop-shadow(0 0 8px #39ff14)' : 'none', display: 'block', width: '100%', height: '100%', animationDelay: isExpandedWild ? `${row * 110}ms` : undefined }}
                     >
                       {sym.image ? (
                         <img src={sym.image} alt={sym.label} className="w-full h-full object-contain" style={{ background: 'transparent', display: 'block' }} />
