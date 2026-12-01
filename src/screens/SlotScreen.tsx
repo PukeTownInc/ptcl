@@ -419,7 +419,6 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
                 const isWin = animateWin && winPositions.has(`${ri}-${row}`);
                 const isStickyWild = symId === 'wild' && !!lastResult?.stickyWildPositions.some(([c, r]) => c === ri && r === row);
                 const isExpandedWild = symId === 'wild' && !!lastResult?.expandedWildColumns.includes(ri);
-                const isWinPathCell = winPositions.has(`${ri}-${row}`);
                 const isHazardRevealing = symId === 'hazard' && hazardRevealPositions.some(([c, r]) => c === ri && r === row);
                 return (
                   <div key={row} className="flex-1 min-h-0 flex items-center justify-center p-[3%]">
