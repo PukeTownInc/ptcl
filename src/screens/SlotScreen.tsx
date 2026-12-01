@@ -273,7 +273,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         multiplier: hadPotAccel ? 'x2' : hadHotStreak ? 'x1.5' : null,
       }, ...prev].slice(0, MAX_HISTORY));
     }
-  }, [spinning, state.spinsRemaining, freeSpinsLeft, stickyWildPositions, actions, toast, turbo]);
+  }, [spinning, featurePopupPending, state.spinsRemaining, freeSpinsLeft, stickyWildPositions, actions, toast, turbo]);
 
   const handleWheelResult = useCallback((result: WheelResult) => {
     if (doubleUpResolvedRef.current) return;
@@ -322,13 +322,13 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   }, []);
 
   useEffect(() => {
-    if (!scatterRespinPending || spinning || showDoubleUp || featurePopupPending || freeSpinsLeft <= 0) return;
+    if (!scatterRespinPending || spinning || showDoubleUp || showRadiationSweep || featurePopupPending || freeSpinsLeft <= 0) return;
     const timer = setTimeout(() => {
       setScatterRespinPending(false);
       doSpin();
     }, 2450);
     return () => clearTimeout(timer);
-  }, [scatterRespinPending, spinning, showDoubleUp, featurePopupPending, freeSpinsLeft, doSpin]);
+  }, [scatterRespinPending, spinning, showDoubleUp, showRadiationSweep, featurePopupPending, freeSpinsLeft, doSpin]);
 
   useEffect(() => {
     if (!autoSpin) return;
