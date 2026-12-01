@@ -80,6 +80,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   const [showJackpot, setShowJackpot] = useState<string | null>(null);
   const [showDoubleUp, setShowDoubleUp] = useState(false);
   const [adModal, setAdModal] = useState<null | { title: string; subtitle?: string; reward: string; onComplete: () => void }>(null);
+  const [showSpinAdNotice, setShowSpinAdNotice] = useState(false);
   const [freeSpinsLeft, setFreeSpinsLeft] = useState(0);
   const [activeWinIndex, setActiveWinIndex] = useState(0);
   const reelsRef = useRef<HTMLDivElement>(null);
@@ -291,7 +292,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
 
   const handleWatchAd = () => {
     if (state.spinsRemaining + freeSpinsLeft > 0 || spinning) return;
-    toast('info', 'Rewarded Ads Unavailable', 'The rewarded-ad provider is not connected yet. No spins have been granted.');
+    setShowSpinAdNotice(true);
   };
 
   const handleUseFreeSpin = () => {
@@ -591,6 +592,25 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         subtitle={adModal?.subtitle}
         reward={adModal?.reward ?? ''}
       />
+
+      {showSpinAdNotice && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="spin-ad-title">
+          <div className="grunge-panel neon-border-purple w-full max-w-sm overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-3 bg-purple-500/10 border-b border-purple-500/30">
+              <span className="font-display font-bold text-purple-300 uppercase text-sm">Puke Town Rewarded Ad</span>
+              <button type="button" onClick={() => setShowSpinAdNotice(false)} className="p-1 text-toxic-200 hover:text-white" aria-label="Close advert panel">✕</button>
+            </div>
+            <div className="p-6 text-center">
+              <h2 id="spin-ad-title" className="font-display font-black text-2xl text-purple-200">FREE SPINS</h2>
+              <p className="mt-3 text-sm text-toxic-100/80">Watch a rewarded advert to receive 15–25 Toxic Twists.</p>
+              <div className="mt-5 rounded-lg border border-purple-500/40 bg-black/60 p-4 text-sm text-toxic-100/70">
+                Rewarded advertising is not connected yet. No advert can be played and no spins will be added until the ad provider is integrated.
+              </div>
+              <button type="button" onClick={() => setShowSpinAdNotice(false)} className="toxic-btn w-full mt-5 py-3">CLOSE</button>
+            </div>
+          </div>
+        </div>
+      )
     </div>
   );
 }
