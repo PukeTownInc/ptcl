@@ -128,6 +128,8 @@ export interface WithdrawalRecord {
 }
 export interface SpinResult {
   grid: SymbolId[][];
+  initialGrid: SymbolId[][];
+  hazardReveals: { position: [number, number]; symbol: SymbolId }[];
   wins: WinLine[];
   totalPP: number;
   xpGained: number;
