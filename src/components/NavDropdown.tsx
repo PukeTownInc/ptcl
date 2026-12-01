@@ -70,6 +70,20 @@ const LEFT_RAIL = { x: 0, y: 77, width: 56, height: 667 };
 const RIGHT_RAIL = { x: 606, y: 77, width: 22, height: 667 };
 const BOTTOM_ART = { x: 0, y: 740, width: 628, height: 184 };
 
+// The side rails must stretch to the live menu height. Keeping their original
+// 56x667 / 22x667 aspect ratios creates a 667px minimum-height black gap
+// whenever the categories are collapsed.
+function railStyle(slice: { x: number; width: number }): CSSProperties {
+  return {
+    width: '100%',
+    height: '100%',
+    backgroundImage: 'url(/nav-dropdown.png)',
+    backgroundRepeat: 'no-repeat',
+    backgroundSize: `${(MASTER_WIDTH / slice.width) * 100}% auto`,
+    backgroundPosition: `${(slice.x / (MASTER_WIDTH - slice.width)) * 100}% 100%`,
+  };
+}
+
 export function NavDropdown({
   active,
   onChange,
@@ -138,7 +152,7 @@ export function NavDropdown({
           <div className="flex w-full flex-col" style={{ filter: 'drop-shadow(0 0 7px #67ff00a0)' }}>
             <div className="w-full shrink-0" style={artworkSliceStyle(TOP_ART)} aria-hidden="true" />
             <div className="flex w-full items-stretch bg-[#020503]">
-              <div className="shrink-0 self-stretch" style={{ width: `${(56 / MASTER_WIDTH) * 100}%`, ...artworkSliceStyle(LEFT_RAIL) }} aria-hidden="true" />
+              <div className="shrink-0 self-stretch" style={{ width: `${(56 / MASTER_WIDTH) * 100}%`, ...railStyle(LEFT_RAIL) }} aria-hidden="true" />
               <nav className="min-w-0 flex-1 overflow-hidden bg-[#020503]" aria-label="Navigation categories">
                 {CATEGORIES.map(category => {
                   const isExpanded = expanded[category.id];
@@ -183,7 +197,7 @@ export function NavDropdown({
                   );
                 })}
               </nav>
-              <div className="shrink-0 self-stretch" style={{ width: `${(22 / MASTER_WIDTH) * 100}%`, ...artworkSliceStyle(RIGHT_RAIL) }} aria-hidden="true" />
+              <div className="shrink-0 self-stretch" style={{ width: `${(22 / MASTER_WIDTH) * 100}%`, ...railStyle(RIGHT_RAIL) }} aria-hidden="true" />
             </div>
             <div className="w-full shrink-0" style={artworkSliceStyle(BOTTOM_ART)} aria-hidden="true" />
           </div>
