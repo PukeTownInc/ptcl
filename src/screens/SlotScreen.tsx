@@ -124,14 +124,20 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   }, [state.potAccelUntil]);
 
   useEffect(() => {
-    if (!spinning || !lastResult || lastResult.wins.length === 0) return;
-    setActiveWinIndex(0);
-    if (lastResult.wins.length <= 1) return;
-    const interval = setInterval(() => {
-      setActiveWinIndex((i) => (i + 1) % lastResult!.wins.length);
-    }, 900);
+    if (spinning || winPP <= 0 || !lastResult || lastResult.wins.length === 0) return;
+    const routes = lastResult.wins.flatMap((win) => win.paths?.length ? win.paths : [win.positions]);
+    if (routes.length === 0) return;
+    let routeIndex = 0;
+    const showRoute = () => {
+      const route = routes[routeIndex];
+      setWinPositions(new Set(route.map(([reel, row]) => `${reel}-${row}`)));
+      routeIndex = (routeIndex + 1) % routes.length;
+    };
+    showRoute();
+    if (routes.length === 1) return;
+    const interval = setInterval(showRoute, 420);
     return () => clearInterval(interval);
-  }, [spinning, lastResult]);
+  }, [spinning, winPP, lastResult]);
 
   const doSpin = useCallback(() => {
     if (spinning) return;
