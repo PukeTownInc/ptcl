@@ -93,6 +93,8 @@ export function spin(stickyPositions: [number, number][] = []): SpinResult {
     if (grid[reel] && row >= 0 && row < ROW_COUNT) grid[reel][row] = 'wild';
   }
 
+  const initialGrid = grid.map((reel) => [...reel]);
+
   // Each reel containing a Wild independently has a 50% chance to expand.
   const wildColumns = grid
     .map((reel, index) => reel.includes('wild') ? index : -1)
@@ -102,7 +104,6 @@ export function spin(stickyPositions: [number, number][] = []): SpinResult {
     for (let row = 0; row < ROW_COUNT; row++) grid[reel][row] = 'wild';
   }
 
-  const initialGrid = grid.map((reel) => [...reel]);
   const wins = evaluateWays(grid);
   const scatterCount = countScatters(grid);
 
