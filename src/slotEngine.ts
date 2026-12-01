@@ -78,7 +78,7 @@ function pickJackpot(): { type: 'mini' | 'minor' | 'major' | 'grand'; amount: nu
   return { type, amount };
 }
 
-export function spin(): SpinResult {
+export function spin(stickyPositions: [number, number][] = []): SpinResult {
   const grid: SymbolId[][] = [];
   for (let reel = 0; reel < REEL_COUNT; reel++) {
     const col: SymbolId[] = [];
@@ -86,6 +86,20 @@ export function spin(): SpinResult {
       col.push(weightedPick());
     }
     grid.push(col);
+  }
+
+  // Sticky Puke Wilds are fixed in their previous reel positions for this spin only.
+  for (const [reel, row] of stickyPositions) {
+    if (grid[reel] && row >= 0 && row < ROW_COUNT) grid[reel][row] = 'wild';
+  }
+
+  // Each reel containing a Wild independently has a 50% chance to expand.
+  const wildColumns = grid
+    .map((reel, index) => reel.includes('wild') ? index : -1)
+    .filter((index) => index >= 0);
+  const expandedWildColumns = wildColumns.filter(() => Math.random() < 0.5);
+  for (const reel of expandedWildColumns) {
+    for (let row = 0; row < ROW_COUNT; row++) grid[reel][row] = 'wild';
   }
 
   const wins = evaluateWays(grid);
@@ -108,7 +122,7 @@ export function spin(): SpinResult {
   let hazardPositions: [number, number][] = [];
   for (let r = 0; r < REEL_COUNT; r++) for (let row = 0; row < ROW_COUNT; row++) if (grid[r][row] === 'hazard') hazardPositions.push([r, row]);
   if (hazardPositions.length > 0) {
-    const reveal = REGULAR_IDS[Math.floor(Math.random() * 6)]; // reveal a low-mid symbol
+    const reveal = REGULAR_IDS[Math.floor(Math.random() * REGULAR_IDS.length)];
     for (const [r, row] of hazardPositions) grid[r][row] = reveal;
     // re-evaluate after reveal, replacing the original wins
     const revealedWins = evaluateWays(grid);
@@ -141,6 +155,10 @@ export function spin(): SpinResult {
     radiationSweepCount: grid.flat().filter((id) => id === 'radiationSweep').length,
     bonusReelCount: grid.filter((reel) => reel.includes('bonus')).length,
     hazardPositions,
+    stickyWildPositions: grid.flatMap((reel, reelIndex) => reel
+      .map((id, rowIndex) => id === 'wild' && !stickyPositions.some(([c, r]) => c === reelIndex && r === rowIndex) ? [reelIndex, rowIndex] as [number, number] : null)
+      .filter((position): position is [number, number] => position !== null)),
+    expandedWildColumns,
     potFull: false,
   };
 }
