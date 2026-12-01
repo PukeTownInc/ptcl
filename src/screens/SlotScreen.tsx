@@ -172,7 +172,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         if (r === 4) {
           setTimeout(() => {
             const resolveWilds = () => {
-              const wildColumns = result.grid
+              const wildColumns = result.hazardResolvedGrid
                 .map((reel, index) => reel.includes('wild') ? index : -1)
                 .filter((index) => index >= 0);
               if (wildColumns.length > 0) {
@@ -188,7 +188,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
             if (result.hazardReveals.length > 0) {
               // Keep landed Hazard faces visible during the source HTML's 2.7s reveal.
               setTimeout(() => {
-                setGrid(result.grid.map((reel) => [...reel]));
+                setGrid(result.hazardResolvedGrid.map((reel) => [...reel]));
                 setHazardRevealPositions([]);
                 resolveWilds();
               }, 2700);
