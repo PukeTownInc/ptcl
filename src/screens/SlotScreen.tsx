@@ -78,6 +78,8 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   const [lastResult, setLastResult] = useState<SpinResult | null>(null);
   const [winPositions, setWinPositions] = useState<Set<string>>(new Set());
   const [winPP, setWinPP] = useState(0);
+  const [showWinToast, setShowWinToast] = useState(false);
+  const winToastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [showJackpot, setShowJackpot] = useState<{ type: string; amount: number } | null>(null);
   const [showRadiationSweep, setShowRadiationSweep] = useState(false);
   const [showDoubleUp, setShowDoubleUp] = useState(false);
@@ -103,6 +105,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   useEffect(() => {
     return () => {
       stopTimers.current.forEach(clearTimeout);
+      if (winToastTimer.current) clearTimeout(winToastTimer.current);
     };
   }, []);
 
@@ -148,6 +151,8 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
     setSpinning(true);
     setWinPositions(new Set());
     setWinPP(0);
+    setShowWinToast(false);
+    if (winToastTimer.current) clearTimeout(winToastTimer.current);
     setLastResult(null);
     setReelPhases(['spinning', 'spinning', 'spinning', 'spinning', 'spinning']);
     const result = engine.spin(stickyWildPositions);
@@ -231,6 +236,11 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
       res.jackpot && res.grid.forEach((col, r) => col.forEach((s, row) => s === 'jackpot' && posSet.add(`${r}-${row}`)));
       setWinPositions(posSet);
       setWinPP(finalPP);
+      if (finalPP > 0) {
+        setShowWinToast(true);
+        if (winToastTimer.current) clearTimeout(winToastTimer.current);
+        winToastTimer.current = setTimeout(() => setShowWinToast(false), 3000);
+      }
       const eligibleDoubleUp = finalPP >= 10;
       if (finalPP > 0) {
         if (eligibleDoubleUp) {
@@ -461,6 +471,17 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
             })}
           </div>
         </div>
+
+        {showWinToast && winPP > 0 && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="absolute z-40 left-1/2 -translate-x-1/2 flex items-center justify-center rounded-full border border-lime-300/80 bg-black/90 px-4 py-2 font-display font-black text-lime-300 shadow-[0_0_18px_rgba(57,255,20,.65)] whitespace-nowrap animate-pop"
+            style={{ top: '34.5%', maxWidth: '90%', fontSize: 'clamp(14px, 3.8vw, 22px)', textShadow: '0 0 8px rgba(57,255,20,.9)' }}
+          >
+            +{formatPP(winPP)} PP WIN!
+          </div>
+        )}
 
         {/* Watch-ad control: remains visible, but does not fake a completed ad */}
         <button
