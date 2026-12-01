@@ -92,7 +92,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   const [spinStrips, setSpinStrips] = useState<SymbolId[][]>([]);
   const stopTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [autoSpin, setAutoSpin] = useState(false);
-  const [turbo, setTurbo] = useState(false);
+  const turbo = false;
   const autoSpinRef = useRef(false);
   const doubleUpResolvedRef = useRef(false);
   const [spinHistory, setSpinHistory] = useState<SpinHistoryEntry[]>([]);
@@ -626,32 +626,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
               <div className="font-display font-black text-2xl text-toxic-400 neon-text">+{formatPP(winPP)} Puke Points</div>
               {lastResult && lastResult.wins.length > 0 && <div className="text-[10px] text-toxic-100/50 font-mono mt-1">{lastResult.wins.length} ways • {lastResult.wins.map((w) => SYMBOLS[w.symbols[0]].label).join(', ')}</div>}
             </div>
-          ) : (
-            <div className="text-toxic-100/50">
-              <div className="font-display text-sm">Cash Lab Slots</div>
-              <div className="text-[10px] font-mono">243 ways • Match 3+ • +1 XP per spin</div>
-            </div>
-          )}
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => setTurbo((value) => !value)}
-            aria-pressed={turbo}
-            disabled={spinning}
-            className={`w-full py-2.5 rounded-lg border font-display text-xs font-bold tracking-wider transition-colors ${turbo ? 'bg-hazard-amber/20 border-hazard-amber text-hazard-amber' : 'bg-ink-800 border-toxic-900/60 text-toxic-300'}`}
-          >
-            TURBO: {turbo ? 'ON' : 'OFF'}
-          </button>
-          <button
-            type="button"
-            onClick={toggleAutoSpin}
-            aria-pressed={autoSpin}
-            className={`w-full py-2.5 rounded-lg border font-display text-xs font-bold tracking-wider ${autoSpin ? 'bg-toxic-500/20 border-toxic-400 text-toxic-300' : 'bg-ink-800 border-toxic-900/60 text-toxic-300'}`}
-          >
-            {autoSpin ? 'STOP AUTO SPIN' : 'AUTO SPIN: OFF'}
-          </button>
+          ) : null}
         </div>
 
         {showHistory && <SpinHistory entries={spinHistory} />}
