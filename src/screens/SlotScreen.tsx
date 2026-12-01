@@ -92,6 +92,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   const cycleInterval = useRef<ReturnType<typeof setInterval> | null>(null);
   const stopTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [autoSpin, setAutoSpin] = useState(false);
+  const [turbo, setTurbo] = useState(false);
   const autoSpinRef = useRef(false);
   const doubleUpResolvedRef = useRef(false);
   const [spinHistory, setSpinHistory] = useState<SpinHistoryEntry[]>([]);
@@ -150,8 +151,10 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
       for (let r = 0; r < 5; r++) next.push(engine.randomReelStrip(REEL_DISPLAY));
       setCyclingSymbols(next);
     }, 70);
-    const baseDelay = 1000;
-    const stagger = 320;
+    // Match the source HTML's five-reel stop cadence in normal and Turbo modes.
+    const baseDelay = turbo ? 175 : 610;
+    const stagger = turbo ? 42 : 145;
+    const landingDelay = turbo ? 190 : 360;
     for (let r = 0; r < 5; r++) {
       const t = setTimeout(() => {
         setGrid((prev) => {
@@ -169,7 +172,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
             clearInterval(cycleInterval.current);
             cycleInterval.current = null;
           }
-          setTimeout(() => finishSpin(result), 500);
+          setTimeout(() => finishSpin(result), landingDelay + 90);
         }
       }, baseDelay + r * stagger);
       stopTimers.current.push(t);
@@ -223,7 +226,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         multiplier: hadPotAccel ? 'x2' : hadHotStreak ? 'x1.5' : null,
       }, ...prev].slice(0, MAX_HISTORY));
     }
-  }, [spinning, state.spinsRemaining, freeSpinsLeft, actions, toast]);
+  }, [spinning, state.spinsRemaining, freeSpinsLeft, actions, toast, turbo]);
 
   const handleWheelResult = useCallback((result: WheelResult) => {
     if (doubleUpResolvedRef.current) return;
@@ -341,7 +344,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
                     return (
                       <div key={row} className="flex-1 min-h-0 flex items-center justify-center p-[3%]">
                         <span
-                          className={isWin ? 'win-symbol-pop' : ''}
+                          className={`${isWin ? 'win-symbol-pop' : ''} ${phase === 'spinning' ? 'reel-blur' : ''}`}
                           style={{
                             filter: isWin ? 'drop-shadow(0 0 8px #39ff14)' : 'none',
                             display: 'block',
@@ -484,11 +487,25 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
           )}
         </div>
 
-        {autoSpin && (
-          <button onClick={toggleAutoSpin} className="toxic-btn w-full py-2.5 flex items-center justify-center gap-2">
-            <Square size={16} /> STOP AUTO SPIN
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setTurbo((value) => !value)}
+            aria-pressed={turbo}
+            disabled={spinning}
+            className={`w-full py-2.5 rounded-lg border font-display text-xs font-bold tracking-wider transition-colors ${turbo ? 'bg-hazard-amber/20 border-hazard-amber text-hazard-amber' : 'bg-ink-800 border-toxic-900/60 text-toxic-300'}`}
+          >
+            TURBO: {turbo ? 'ON' : 'OFF'}
           </button>
-        )}
+          <button
+            type="button"
+            onClick={toggleAutoSpin}
+            aria-pressed={autoSpin}
+            className={`w-full py-2.5 rounded-lg border font-display text-xs font-bold tracking-wider ${autoSpin ? 'bg-toxic-500/20 border-toxic-400 text-toxic-300' : 'bg-ink-800 border-toxic-900/60 text-toxic-300'}`}
+          >
+            {autoSpin ? 'STOP AUTO SPIN' : 'AUTO SPIN: OFF'}
+          </button>
+        </div>
 
         {showHistory && <SpinHistory entries={spinHistory} />}
         {showPaytable && (
