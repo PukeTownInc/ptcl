@@ -205,8 +205,8 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
       setReelPhases(['idle', 'idle', 'idle', 'idle', 'idle']);
       setLastResult(res);
       setStickyWildPositions(res.stickyWildPositions);
-      const specialTriggered = res.grid.flat().some((id) => id === 'wild' || id === 'hazard')
-        || res.scatterCount >= 3 || res.bonusReelCount >= 3
+      const specialTriggered = res.grid.flat().some((id) => id === 'wild')
+        || res.hazardPositions.length > 0 || res.scatterCount >= 3 || res.bonusReelCount >= 3
         || (res.jackpot !== null) || res.radiationSweepCount >= 3;
       if (specialTriggered && autoSpinRef.current) {
         autoSpinRef.current = false;
