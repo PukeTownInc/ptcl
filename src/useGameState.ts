@@ -505,10 +505,8 @@ export function useGameState(userId: string | null) {
     }));
   }, [updateState]);
 
-  const openMysteryPack = useCallback(() => {
-    const spins = 15 + Math.floor(Math.random() * 11);
-    updateState((prev) => ({ ...prev, spinsRemaining: prev.spinsRemaining + spins }));
-    return spins;
+  const syncReactorSpinReward = useCallback((spinsRemaining: number) => {
+    updateState((prev) => ({ ...prev, spinsRemaining }));
   }, [updateState]);
 
   const setDoubleUpPending = useCallback((pp: number) => {
@@ -698,7 +696,7 @@ export function useGameState(userId: string | null) {
     recordSpin, addSpins, watchAd, claimDailyBonusSpins, claimDailyBoost,
     claimRoadmapDailyGift, loginCheck, setFaucetpayEmail, adjustWithdrawablePP, recordWithdrawal,
     activateXPBoost, activateHotStreak, activatePotAccel, useDoubleUp,
-    useExtraLucky, openMysteryPack, setDoubleUpPending, syncReactorSpinSettlement, hydrateReactorReelsState, syncReactorWheelSettlement, setExtraLuckyPending,
+    useExtraLucky, syncReactorSpinReward, setDoubleUpPending, syncReactorSpinSettlement, hydrateReactorReelsState, syncReactorWheelSettlement, setExtraLuckyPending,
     claimMissionReward, claimAllMissionsBonus, claimAllMissionsAdBonus,
     claimStreakRewardViaAd, recordReferral, recordJackpot, claimLeaderboardPrize,
     resetLeaderboardClaims, resetAll,
@@ -710,7 +708,7 @@ export function useGameState(userId: string | null) {
     recordSpin, addSpins, watchAd, claimDailyBonusSpins, claimDailyBoost,
     claimRoadmapDailyGift, loginCheck, setFaucetpayEmail, adjustWithdrawablePP, recordWithdrawal,
     activateXPBoost, activateHotStreak, activatePotAccel, useDoubleUp,
-    useExtraLucky, openMysteryPack, setDoubleUpPending, syncReactorSpinSettlement, hydrateReactorReelsState, syncReactorWheelSettlement, setExtraLuckyPending,
+    useExtraLucky, syncReactorSpinReward, setDoubleUpPending, syncReactorSpinSettlement, hydrateReactorReelsState, syncReactorWheelSettlement, setExtraLuckyPending,
     claimMissionReward, claimAllMissionsBonus, claimAllMissionsAdBonus,
     claimStreakRewardViaAd, recordReferral, recordJackpot, claimLeaderboardPrize,
     resetLeaderboardClaims, resetAll,
