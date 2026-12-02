@@ -540,6 +540,23 @@ export function useGameState(userId: string | null) {
     }));
   }, [updateState]);
 
+  const syncReactorWheelSettlement = useCallback((snapshot: {
+    lockedPotPP: number;
+    totalEarnedPP: number;
+    ppEarnedToday: number;
+  } | null) => {
+    updateState((prev) => ({
+      ...prev,
+      ...(snapshot ? {
+        lockedPotPP: snapshot.lockedPotPP,
+        totalEarnedPP: snapshot.totalEarnedPP,
+        ppEarnedToday: snapshot.ppEarnedToday,
+      } : {}),
+      doubleUpPending: null,
+      missions: { ...prev.missions, wheelSpins: prev.missions.wheelSpins + 1 },
+    }));
+  }, [updateState]);
+
   const setExtraLuckyPending = useCallback(() => {
     updateState((prev) => ({ ...prev, extraLuckyPending: true }));
   }, [updateState]);
@@ -665,7 +682,7 @@ export function useGameState(userId: string | null) {
     recordSpin, addSpins, watchAd, claimDailyBonusSpins, claimDailyBoost,
     claimRoadmapDailyGift, loginCheck, setFaucetpayEmail, adjustWithdrawablePP, recordWithdrawal,
     activateXPBoost, activateHotStreak, activatePotAccel, useDoubleUp,
-    useExtraLucky, openMysteryPack, setDoubleUpPending, syncReactorSpinSettlement, hydrateReactorReelsState, setExtraLuckyPending,
+    useExtraLucky, openMysteryPack, setDoubleUpPending, syncReactorSpinSettlement, hydrateReactorReelsState, syncReactorWheelSettlement, setExtraLuckyPending,
     claimMissionReward, claimAllMissionsBonus, claimAllMissionsAdBonus,
     claimStreakRewardViaAd, recordReferral, recordJackpot, claimLeaderboardPrize,
     resetLeaderboardClaims, resetAll,
