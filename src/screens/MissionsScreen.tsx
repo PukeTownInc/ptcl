@@ -80,9 +80,15 @@ export function MissionsScreen({ state, actions }: Props) {
       title: `☢️ Daily Contamination — Dose ${nextDay}/7`,
       subtitle: 'Absorb radiation to receive your supply',
       reward: `+${streakReward.spins} Twists + ${streakReward.xp} Exposure${streakReward.ppBoost ? ' + ×1.2 Goops for 24h' : ''}`,
-      onComplete: () => {
-        actions.claimStreakRewardViaAd(streakReward);
-        toast('success', `Dose ${nextDay} Absorbed!`, `+${streakReward.spins} Twists + ${streakReward.xp} Exposure${streakReward.ppBoost ? ' + ×1.2 Goops' : ''}`);
+      onComplete: async () => {
+        try {
+          await actions.claimSpinReward(`streak:${nextDay}`);
+          actions.claimStreakRewardViaAd(streakReward);
+          toast('success', `Dose ${nextDay} Absorbed!`, `+${streakReward.spins} Twists + ${streakReward.xp} Exposure${streakReward.ppBoost ? ' + ×1.2 Goops' : ''}`);
+        } catch (error) {
+          console.error('Daily streak reward failed:', error);
+          toast('error', 'REWARD NOT CLAIMED', error instanceof Error ? error.message : 'Try again shortly.');
+        }
       },
     });
   };
