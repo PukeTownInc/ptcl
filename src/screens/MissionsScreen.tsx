@@ -142,17 +142,21 @@ export function MissionsScreen({ state, actions }: Props) {
       },
     });
   };
-  const handleAllBase = () => {
+  const handleAllBase = async () => {
     if (state.allMissionsBonusClaimed) return;
     if (!allComplete) {
       toast('error', 'Incomplete Exposure', 'Contaminate every target first');
       return;
     }
-    const accepted = actions.claimAllMissionsBonus();
-    if (!accepted) return;
-    actions.addXP(ALL_MISSIONS_BONUS.baseXp, false, true);
-    if (ALL_MISSIONS_BONUS.baseSpins) actions.addSpins(ALL_MISSIONS_BONUS.baseSpins);
-    toast('success', '☢️ FULL CONTAMINATION!', `+${ALL_MISSIONS_BONUS.baseXp} Exposure Bonus`);
+    try {
+      const accepted = await actions.claimAllMissionsBonus();
+      if (!accepted) return;
+      actions.addXP(ALL_MISSIONS_BONUS.baseXp, false, true);
+      toast('success', '☢️ FULL CONTAMINATION!', `+${ALL_MISSIONS_BONUS.baseXp} Exposure Bonus`);
+    } catch (error) {
+      console.error('All-missions base reward failed:', error);
+      toast('error', 'BONUS NOT CLAIMED', error instanceof Error ? error.message : 'Try again shortly.');
+    }
   };
   const handleAllAdBonus = () => {
     if (state.allMissionsAdBonusClaimed) return;
