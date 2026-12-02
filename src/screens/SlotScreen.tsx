@@ -465,13 +465,18 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
     return () => clearTimeout(t);
   }, [autoSpin, spinning, featureLocked, showJackpot, adModal, state.spinsRemaining, freeSpinsLeft, doSpin, toast]);
 
-  const handleDailyReward = () => {
+  const handleDailyReward = async () => {
     if (state.freeSpinsClaimed) {
       toast('info', 'Already Claimed', 'Your daily spin reward resets tomorrow');
       return;
     }
-    actions.claimDailyBonusSpins();
-    toast('success', 'Daily Spin Reward', '+5 Toxic Twists added');
+    try {
+      const granted = await actions.claimDailyBonusSpins();
+      toast('success', 'Daily Spin Reward', `+${granted} Toxic Twists added`);
+    } catch (error) {
+      console.error('Daily Toxic Twists claim failed:', error);
+      toast('error', 'REWARD NOT CLAIMED', error instanceof Error ? error.message : 'Try again in a moment.');
+    }
   };
 
   const handleWatchAd = () => {
