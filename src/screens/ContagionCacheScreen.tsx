@@ -21,7 +21,7 @@ export function ContagionCacheScreen({ state, actions, onBack }: Props) {
   const [result, setResult] = useState<{
     tier: CacheBoxTier;
     label: string;
-    reward: ReturnType<typeof actions.openCacheBox>['reward'];
+    reward: CacheBoxReward;
   } | null>(null);
   const doOpenBox = async (tier: CacheBoxTier, viaAd: boolean) => {
     if (opening) return;
