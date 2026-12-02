@@ -34,11 +34,17 @@ export function HomeScreen({ state, actions, onNavigate }: Props) {
       title: 'Radiation Surge',
       subtitle: 'Absorb broadcast for daily boost',
       reward: '+5 Twists + 50 Exposure',
-      onComplete: () => {
-        actions.claimDailyBoost();
-        actions.addXP(50, true);
-        actions.watchAd();
-        toast('success', 'Surge Active!', '+5 Twists + 50 Exposure');
+      onComplete: async () => {
+        try {
+          await actions.claimSpinReward('daily_boost');
+          actions.claimDailyBoost();
+          actions.addXP(50, true);
+          actions.watchAd();
+          toast('success', 'Surge Active!', '+5 Twists + 50 Exposure');
+        } catch (error) {
+          console.error('Daily Radiation Surge reward failed:', error);
+          toast('error', 'REWARD NOT CLAIMED', error instanceof Error ? error.message : 'Try again shortly.');
+        }
       },
     });
   };
