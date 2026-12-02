@@ -133,6 +133,7 @@ export function MissionsScreen({ state, actions }: Props) {
           await actions.claimSpinReward(`mission_ad:${id}`);
           const accepted = actions.claimMissionReward(adClaimId, true);
           if (!accepted) return;
+          actions.addXP(mission.adXp, true, true);
           actions.watchAd();
           toast('success', 'Radiation Absorbed!', `+${mission.adXp} Exposure + ${mission.adSpins} Twists`);
         } catch (error) {
@@ -173,6 +174,7 @@ export function MissionsScreen({ state, actions }: Props) {
           await actions.claimSpinReward('all_missions_ad');
           const accepted = actions.claimAllMissionsAdBonus();
           if (!accepted) return;
+          actions.addXP(ALL_MISSIONS_BONUS.adXp, true, true);
           actions.watchAd();
           toast('success', '☢️ CRITICAL EXPOSURE!', `+${ALL_MISSIONS_BONUS.adXp} Exposure + ${ALL_MISSIONS_BONUS.adSpins} Twists`);
         } catch (error) {
