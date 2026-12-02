@@ -246,6 +246,14 @@ Deno.serve(async (req: Request) => {
       return json(reward);
     }
 
+    if (body?.action === "claim_all_missions_base") {
+      const { data: claim, error: claimError } = await admin.rpc("claim_reactor_reels_all_missions_base", {
+        p_user_id: user.id,
+      });
+      if (claimError) return json({ error: claimError.message }, 400);
+      return json(claim);
+    }
+
     if (body?.action === "open_cache_box") {
       const requestId = String(body?.requestId ?? "");
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
