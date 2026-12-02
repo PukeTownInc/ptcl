@@ -268,18 +268,6 @@ export function useGameState(userId: string | null) {
     });
   }, [updateState]);
 
-  const addPP = useCallback((pp: number) => {
-    updateState((prev) => {
-      const newPot = Math.min(prev.lockedPotPP + pp, 500000);
-      return {
-        ...prev,
-        lockedPotPP: newPot,
-        totalEarnedPP: prev.totalEarnedPP + pp,
-        ppEarnedToday: prev.ppEarnedToday + pp,
-      };
-    });
-  }, [updateState]);
-
   const isPotFull = useCallback((): boolean => {
     return !!stateRef.current && stateRef.current.lockedPotPP >= 500000;
   }, []);
@@ -289,21 +277,6 @@ export function useGameState(userId: string | null) {
       if (prev.lockedPotPP < MIN_UNLOCK_PP) return prev;
       const moved = prev.lockedPotPP;
       return { ...prev, lockedPotPP: 0, withdrawablePP: prev.withdrawablePP + moved, dailyUnlocksUsed: prev.dailyUnlocksUsed + 1 };
-    });
-  }, [updateState]);
-
-  const recordSpin = useCallback((consumeSpin = true) => {
-    updateState((prev) => {
-      const xpToAdd = 1;
-      return {
-        ...prev,
-        spinsRemaining: consumeSpin ? Math.max(0, prev.spinsRemaining - 1) : prev.spinsRemaining,
-        spinsToday: prev.spinsToday + 1,
-        totalSpins: prev.totalSpins + 1,
-        missions: { ...prev.missions, spins: prev.missions.spins + 1 },
-        xp: prev.xp + xpToAdd,
-        dailyXpFree: prev.dailyXpFree + xpToAdd,
-      };
     });
   }, [updateState]);
 
@@ -699,8 +672,8 @@ export function useGameState(userId: string | null) {
   return useMemo(() => ({
     state,
     cloudLoading, cloudLoadError, cloudSaveError,
-    addXP, addPP, isPotFull, unlockPot,
-    recordSpin, claimSpinReward, bankRadiationSweep, watchAd, claimDailyBonusSpins, claimDailyBoost,
+    addXP, isPotFull, unlockPot,
+    claimSpinReward, bankRadiationSweep, watchAd, claimDailyBonusSpins, claimDailyBoost,
     claimRoadmapDailyGift, loginCheck, setFaucetpayEmail, adjustWithdrawablePP, recordWithdrawal,
     activateXPBoost, activateHotStreak, activatePotAccel, useDoubleUp,
     useExtraLucky, syncReactorSpinReward, setDoubleUpPending, syncReactorSpinSettlement, hydrateReactorReelsState, syncReactorWheelSettlement, setExtraLuckyPending,
