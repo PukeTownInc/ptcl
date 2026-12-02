@@ -60,6 +60,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   const featureLocked = featureRevealPending || showDoubleUp || showRadiationSweep || Boolean(state.doubleUpPending);
   const [adModal, setAdModal] = useState<null | { title: string; subtitle?: string; reward: string; onComplete: () => void }>(null);
   const [freeSpinsLeft, setFreeSpinsLeft] = useState(0);
+  const mysteryRewardRequestIdRef = useRef<string | null>(null);
   const [stickyWildPositions, setStickyWildPositions] = useState<[number, number][]>([]);
   const [hazardRevealPositions, setHazardRevealPositions] = useState<[number, number][]>([]);
   const [scatterRespinPending, setScatterRespinPending] = useState(false);
@@ -489,10 +490,27 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
       title: 'Mystery Goop Vat',
       subtitle: 'Absorb radiation to crack open a random sludge barrel',
       reward: '+15 to +25 Toxic Twists',
-      onComplete: () => {
-        const got = actions.openMysteryPack();
-        actions.watchAd();
-        toast('success', 'BARREL OPENED!', `+${got} Toxic Twists contaminated!`);
+      onComplete: async () => {
+        const requestId = mysteryRewardRequestIdRef.current ?? crypto.randomUUID();
+        mysteryRewardRequestIdRef.current = requestId;
+        try {
+          const { data, error } = await supabase.functions.invoke('reactor-reels-spin', {
+            body: { action: 'claim_mystery_spins', requestId },
+          });
+          if (error) throw error;
+          const grantedSpins = Number(data?.grantedSpins);
+          const spinsRemaining = Number(data?.spinsRemaining);
+          if (!Number.isInteger(grantedSpins) || grantedSpins < 15 || grantedSpins > 25 || !Number.isInteger(spinsRemaining)) {
+            throw new Error('The server returned an invalid spin reward.');
+          }
+          actions.syncReactorSpinReward(spinsRemaining);
+          actions.watchAd();
+          mysteryRewardRequestIdRef.current = null;
+          toast('success', 'BARREL OPENED!', `+${grantedSpins} Toxic Twists contaminated!`);
+        } catch (error) {
+          console.error('Mystery Goop Vat reward failed:', error);
+          toast('error', 'REWARD NOT CLAIMED', error instanceof Error ? error.message : 'Try again in a moment.');
+        }
       },
     });
   };
