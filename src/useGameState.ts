@@ -308,10 +308,6 @@ export function useGameState(userId: string | null) {
     });
   }, [updateState]);
 
-  const addSpins = useCallback((n: number) => {
-    updateState((prev) => ({ ...prev, spinsRemaining: prev.spinsRemaining + n }));
-  }, [updateState]);
-
   const claimSpinReward = useCallback(async (rewardKey: string): Promise<number> => {
     const { data, error } = await supabase.functions.invoke('reactor-reels-spin', {
       body: { action: 'claim_spin_reward', rewardKey },
@@ -715,7 +711,7 @@ export function useGameState(userId: string | null) {
     state,
     cloudLoading, cloudLoadError, cloudSaveError,
     addXP, addPP, isPotFull, unlockPot,
-    recordSpin, addSpins, claimSpinReward, bankRadiationSweep, watchAd, claimDailyBonusSpins, claimDailyBoost,
+    recordSpin, claimSpinReward, bankRadiationSweep, watchAd, claimDailyBonusSpins, claimDailyBoost,
     claimRoadmapDailyGift, loginCheck, setFaucetpayEmail, adjustWithdrawablePP, recordWithdrawal,
     activateXPBoost, activateHotStreak, activatePotAccel, useDoubleUp,
     useExtraLucky, syncReactorSpinReward, setDoubleUpPending, syncReactorSpinSettlement, hydrateReactorReelsState, syncReactorWheelSettlement, setExtraLuckyPending,
