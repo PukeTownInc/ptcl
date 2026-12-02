@@ -82,7 +82,7 @@ export function MissionsScreen({ state, actions }: Props) {
       reward: `+${streakReward.spins} Twists + ${streakReward.xp} Exposure${streakReward.ppBoost ? ' + ×1.2 Goops for 24h' : ''}`,
       onComplete: async () => {
         try {
-          await actions.claimSpinReward(`streak:${nextDay}`);
+          await actions.claimSpinReward('streak');
           actions.claimStreakRewardViaAd(streakReward);
           toast('success', `Dose ${nextDay} Absorbed!`, `+${streakReward.spins} Twists + ${streakReward.xp} Exposure${streakReward.ppBoost ? ' + ×1.2 Goops' : ''}`);
         } catch (error) {
