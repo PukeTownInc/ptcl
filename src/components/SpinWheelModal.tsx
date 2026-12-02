@@ -79,8 +79,8 @@ export function SpinWheelModal({ stake, onClaim, onLose, onForfeit, onWatchAd }:
   const landed = landedIndex !== null ? SEGMENTS[landedIndex] : null;
   const winAmount = landed ? safeStake * landed.multiplier : 0;
   return (
-    <div className="absolute inset-0 z-[60] flex items-center justify-center bg-black/35 backdrop-blur-[1px] p-3">
-      <div className="grunge-panel neon-border p-5 max-w-xs w-full text-center relative" style={{ background: 'rgba(5, 12, 5, 0.78)', backdropFilter: 'blur(3px)' }}>
+    <div className="absolute left-0 right-0 top-0 z-[60] flex h-[39.1%] items-start justify-center overflow-hidden px-1 pt-1 pointer-events-none">
+      <div className="grunge-panel neon-border pointer-events-auto relative flex max-h-full w-full max-w-[340px] flex-col items-center overflow-y-auto p-2 text-center" style={{ background: 'rgba(5, 12, 5, 0.94)', backdropFilter: 'blur(3px)' }}>
         <button
           onClick={handleClose}
           disabled={phase === 'spinning'}
@@ -88,10 +88,10 @@ export function SpinWheelModal({ stake, onClaim, onLose, onForfeit, onWatchAd }:
         >
           <X size={16} />
         </button>
-        <h3 className="font-display font-black text-lg text-radioactive-400 mb-1">☢️ RADIOACTIVE RISK WHEEL</h3>
-        <p className="text-[11px] text-toxic-100/50 font-mono mb-3">Staked: {formatPP(safeStake)} PP</p>
+        <h3 className="font-display font-black text-sm leading-tight text-radioactive-400 mb-0.5">☢️ RADIOACTIVE RISK WHEEL</h3>
+        <p className="text-[10px] leading-tight text-toxic-100/70 font-mono mb-1">Staked: {formatPP(safeStake)} PP</p>
         {/* WHEEL */}
-        <div className="relative mx-auto mb-4" style={{ width: 220, height: 220 }}>
+        <div className="relative mx-auto mb-1 shrink-0" style={{ width: 'clamp(112px, 27vw, 158px)', height: 'clamp(112px, 27vw, 158px)' }}>
           {/* Fixed top pointer */}
           <div className="absolute top-0 left-1/2 -translate-x-1/2 z-30" style={{ marginTop: -4 }}>
             <div style={{
@@ -123,9 +123,9 @@ export function SpinWheelModal({ stake, onClaim, onLose, onForfeit, onWatchAd }:
           {/* Center hub */}
           <div
             className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 rounded-full bg-ink-900 border-3 border-toxic-400 flex items-center justify-center"
-            style={{ width: 56, height: 56, boxShadow: '0 0 15px #39ff14' }}
+            style={{ width: '28%', height: '28%', boxShadow: '0 0 15px #39ff14' }}
           >
-            <img src="/wheel-logo.png" alt="Puke Town" className="w-12 h-12 object-contain" />
+            <img src="/wheel-logo.png" alt="Puke Town" className="w-full h-full object-contain" />
           </div>
         </div>
         {/* RESULT — EXACTLY WHAT LANDED */}
@@ -156,7 +156,7 @@ export function SpinWheelModal({ stake, onClaim, onLose, onForfeit, onWatchAd }:
           </div>
         )}
         {phase === 'idle' && (
-          <button onClick={handleSpin} className="toxic-btn w-full py-3.5 flex items-center justify-center gap-2">
+          <button onClick={handleSpin} className="toxic-btn w-full py-2 text-sm flex items-center justify-center gap-2">
             <Play size={18} /> SPIN
           </button>
         )}
@@ -165,7 +165,7 @@ export function SpinWheelModal({ stake, onClaim, onLose, onForfeit, onWatchAd }:
         )}
         {phase === 'result' && landed && landed.id !== 'lose' && (
           <>
-            <button onClick={handleClaim} className="toxic-btn w-full py-3 flex items-center justify-center gap-2">
+            <button onClick={handleClaim} className="toxic-btn w-full py-2 text-xs flex items-center justify-center gap-2">
               <Tv size={16} /> Absorb Radiation to Claim
             </button>
             <button onClick={handleClose} className="w-full mt-2 py-2 text-[11px] text-red-400/50 hover:text-red-400/80 font-mono">
@@ -174,7 +174,7 @@ export function SpinWheelModal({ stake, onClaim, onLose, onForfeit, onWatchAd }:
           </>
         )}
         {phase === 'result' && landed && landed.id === 'lose' && (
-          <button onClick={handleClose} className="ghost-btn w-full py-3 text-red-400">
+          <button onClick={handleClose} className="ghost-btn w-full py-2 text-xs text-red-400">
             Close — Stake Lost
           </button>
         )}
