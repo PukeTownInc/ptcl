@@ -271,6 +271,22 @@ Deno.serve(async (req: Request) => {
       return json(cache);
     }
 
+    if (body?.action === "bank_radiation_sweep") {
+      const requestId = String(body?.requestId ?? "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+        return json({ error: "A valid Radiation Sweep requestId is required" }, 400);
+      }
+      const { data: banked, error: bankError } = await admin.rpc("bank_reactor_reels_sweep_rewards", {
+        p_user_id: user.id,
+        p_request_id: requestId,
+        p_pp: Number(body?.pp),
+        p_spins: Number(body?.spins),
+        p_xp: Number(body?.xp),
+      });
+      if (bankError) return json({ error: bankError.message }, 400);
+      return json(banked);
+    }
+
     const requestId = String(body?.requestId ?? "");
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
       return json({ error: "A valid requestId is required" }, 400);
