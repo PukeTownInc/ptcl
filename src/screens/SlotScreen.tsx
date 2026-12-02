@@ -199,13 +199,16 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         toast('info', 'AUTO SPIN PAUSED', 'A special feature has triggered');
       }
       if (res.bonusReelCount >= 3) toast('info', 'TOXIC BONUS', 'Board Game Coming Soon');
+      // Both feature overlays must wait for the actual longest win animation:
+      // each path starts 420ms after the previous one, traces for 1.05s, and
+      // winning cells pulse for 1.1s. Keep the reels visible until all have ended.
+      const winningPaths = res.wins.flatMap((win) => win.paths?.length ? win.paths : [win.positions]);
+      const winAnimationMs = winningPaths.length > 0
+        ? (winningPaths.length - 1) * 420 + 1100
+        : 0;
+      const featureRevealDelay = winAnimationMs + 180;
       if (res.radiationSweepCount >= 3) {
-        // Let every staggered winning path finish drawing before the feature modal covers the reels.
-        const winningPaths = res.wins.flatMap((win) => win.paths?.length ? win.paths : [win.positions]);
-        const winAnimationMs = winningPaths.length > 0
-          ? (winningPaths.length - 1) * 420 + 1050
-          : 0;
-        setTimeout(() => setShowRadiationSweep(true), winAnimationMs + 180);
+        setTimeout(() => setShowRadiationSweep(true), featureRevealDelay);
       }
       let finalPP = res.totalPP;
       const hadPotAccel = isPotAccelActive(state);
@@ -226,7 +229,8 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         if (eligibleDoubleUp) {
           doubleUpResolvedRef.current = false;
           actions.setDoubleUpPending(finalPP);
-          setShowDoubleUp(true);
+          // Do not cover the winning-symbol/line animations with the Risk Wheel.
+          setTimeout(() => setShowDoubleUp(true), featureRevealDelay);
         } else {
           actions.addPP(finalPP);
         }
