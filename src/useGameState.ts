@@ -544,12 +544,14 @@ export function useGameState(userId: string | null) {
     lockedPotPP: number;
     xp: number;
     pendingRiskStake: number | null;
+    freeSpinsClaimed?: boolean;
   }) => {
     updateState((prev) => ({
       ...prev,
       spinsRemaining: snapshot.spinsRemaining,
       lockedPotPP: snapshot.lockedPotPP,
       xp: snapshot.xp,
+      freeSpinsClaimed: snapshot.freeSpinsClaimed ?? prev.freeSpinsClaimed,
       doubleUpPending: snapshot.pendingRiskStake,
     }));
   }, [updateState]);
