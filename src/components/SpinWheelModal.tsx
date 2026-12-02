@@ -91,7 +91,6 @@ export function SpinWheelModal({ stake, onClaim, onLose, onForfeit, onWatchAd }:
         <h3 className="font-display font-black text-[11px] leading-none text-radioactive-400 mb-0">RADIOACTIVE RISK WHEEL</h3>
         <p className="text-[9px] leading-none text-toxic-100/70 font-mono mb-0.5">Staked: {formatPP(safeStake)} PP</p>
         {phase !== 'result' && (
-        {/* WHEEL */}
         <div className="relative mx-auto mb-1 shrink-0" style={{ width: "clamp(112px, 27vw, 158px)", height: "clamp(112px, 27vw, 158px)" }}>
           {/* Fixed top pointer */}
           <div className="absolute top-0 left-1/2 -translate-x-1/2 z-30" style={{ marginTop: -4 }}>
