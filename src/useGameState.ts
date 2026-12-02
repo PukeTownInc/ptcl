@@ -525,6 +525,21 @@ export function useGameState(userId: string | null) {
     }));
   }, [updateState]);
 
+  const hydrateReactorReelsState = useCallback((snapshot: {
+    spinsRemaining: number;
+    lockedPotPP: number;
+    xp: number;
+    pendingRiskStake: number | null;
+  }) => {
+    updateState((prev) => ({
+      ...prev,
+      spinsRemaining: snapshot.spinsRemaining,
+      lockedPotPP: snapshot.lockedPotPP,
+      xp: snapshot.xp,
+      doubleUpPending: snapshot.pendingRiskStake,
+    }));
+  }, [updateState]);
+
   const setExtraLuckyPending = useCallback(() => {
     updateState((prev) => ({ ...prev, extraLuckyPending: true }));
   }, [updateState]);
@@ -650,7 +665,7 @@ export function useGameState(userId: string | null) {
     recordSpin, addSpins, watchAd, claimDailyBonusSpins, claimDailyBoost,
     claimRoadmapDailyGift, loginCheck, setFaucetpayEmail, adjustWithdrawablePP, recordWithdrawal,
     activateXPBoost, activateHotStreak, activatePotAccel, useDoubleUp,
-    useExtraLucky, openMysteryPack, setDoubleUpPending, syncReactorSpinSettlement, setExtraLuckyPending,
+    useExtraLucky, openMysteryPack, setDoubleUpPending, syncReactorSpinSettlement, hydrateReactorReelsState, setExtraLuckyPending,
     claimMissionReward, claimAllMissionsBonus, claimAllMissionsAdBonus,
     claimStreakRewardViaAd, recordReferral, recordJackpot, claimLeaderboardPrize,
     resetLeaderboardClaims, resetAll,
@@ -662,7 +677,7 @@ export function useGameState(userId: string | null) {
     recordSpin, addSpins, watchAd, claimDailyBonusSpins, claimDailyBoost,
     claimRoadmapDailyGift, loginCheck, setFaucetpayEmail, adjustWithdrawablePP, recordWithdrawal,
     activateXPBoost, activateHotStreak, activatePotAccel, useDoubleUp,
-    useExtraLucky, openMysteryPack, setDoubleUpPending, syncReactorSpinSettlement, setExtraLuckyPending,
+    useExtraLucky, openMysteryPack, setDoubleUpPending, syncReactorSpinSettlement, hydrateReactorReelsState, setExtraLuckyPending,
     claimMissionReward, claimAllMissionsBonus, claimAllMissionsAdBonus,
     claimStreakRewardViaAd, recordReferral, recordJackpot, claimLeaderboardPrize,
     resetLeaderboardClaims, resetAll,
