@@ -203,8 +203,9 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
       // each path starts 420ms after the previous one, traces for 1.05s, and
       // winning cells pulse for 1.1s. Keep the reels visible until all have ended.
       const winningPaths = res.wins.flatMap((win) => win.paths?.length ? win.paths : [win.positions]);
-      const winAnimationMs = winningPaths.length > 0
-        ? (winningPaths.length - 1) * 420 + 1100
+      const hasWinHighlight = res.wins.length > 0 || res.jackpot !== null;
+      const winAnimationMs = hasWinHighlight
+        ? Math.max(0, winningPaths.length - 1) * 420 + 1100
         : 0;
       const featureRevealDelay = winAnimationMs + 180;
       if (res.radiationSweepCount >= 3) {
