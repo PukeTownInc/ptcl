@@ -44,6 +44,8 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   const [showJackpot, setShowJackpot] = useState<{ type: string; amount: number } | null>(null);
   const [showRadiationSweep, setShowRadiationSweep] = useState(false);
   const [showDoubleUp, setShowDoubleUp] = useState(false);
+  const [featureRevealPending, setFeatureRevealPending] = useState(false);
+  const featureLocked = featureRevealPending || showDoubleUp || showRadiationSweep || Boolean(state.doubleUpPending);
   const [adModal, setAdModal] = useState<null | { title: string; subtitle?: string; reward: string; onComplete: () => void }>(null);
   const [freeSpinsLeft, setFreeSpinsLeft] = useState(0);
   const [stickyWildPositions, setStickyWildPositions] = useState<[number, number][]>([]);
@@ -117,7 +119,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   }, [spinning, winPP, lastResult]);
 
   const doSpin = useCallback(() => {
-    if (spinning) return;
+    if (spinning || featureLocked) return;
     if (state.spinsRemaining <= 0 && freeSpinsLeft <= 0) {
       toast('error', 'No Toxic Twists Left', 'Absorb radiation or wait for daily dose');
       return;
@@ -209,7 +211,8 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         : 0;
       const featureRevealDelay = winAnimationMs + 180;
       if (res.radiationSweepCount >= 3) {
-        setTimeout(() => setShowRadiationSweep(true), featureRevealDelay);
+        setFeatureRevealPending(true);
+        setTimeout(() => { setShowRadiationSweep(true); setFeatureRevealPending(false); }, featureRevealDelay);
       }
       let finalPP = res.totalPP;
       const hadPotAccel = isPotAccelActive(state);
@@ -230,8 +233,9 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         if (eligibleDoubleUp) {
           doubleUpResolvedRef.current = false;
           actions.setDoubleUpPending(finalPP);
-          // Do not cover the winning-symbol/line animations with the Risk Wheel.
-          setTimeout(() => setShowDoubleUp(true), featureRevealDelay);
+          // Lock further spins while the win animation finishes and the Risk Wheel is pending.
+          setFeatureRevealPending(true);
+          setTimeout(() => { setShowDoubleUp(true); setFeatureRevealPending(false); }, featureRevealDelay);
         } else {
           actions.addPP(finalPP);
         }
@@ -265,7 +269,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         multiplier: hadPotAccel ? 'x2' : hadHotStreak ? 'x1.5' : null,
       }, ...prev].slice(0, MAX_HISTORY));
     }
-  }, [spinning, state.spinsRemaining, freeSpinsLeft, stickyWildPositions, actions, toast, turbo]);
+  }, [spinning, featureLocked, state.spinsRemaining, freeSpinsLeft, stickyWildPositions, actions, toast, turbo]);
 
   const handleWheelResult = useCallback((result: WheelResult) => {
     if (doubleUpResolvedRef.current) return;
@@ -314,17 +318,17 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   }, []);
 
   useEffect(() => {
-    if (!scatterRespinPending || spinning || showDoubleUp || freeSpinsLeft <= 0) return;
+    if (!scatterRespinPending || spinning || featureLocked || freeSpinsLeft <= 0) return;
     const timer = setTimeout(() => {
       setScatterRespinPending(false);
       doSpin();
     }, 2450);
     return () => clearTimeout(timer);
-  }, [scatterRespinPending, spinning, showDoubleUp, freeSpinsLeft, doSpin]);
+  }, [scatterRespinPending, spinning, featureLocked, freeSpinsLeft, doSpin]);
 
   useEffect(() => {
     if (!autoSpin) return;
-    if (spinning || showDoubleUp || showJackpot || adModal) return;
+    if (spinning || featureLocked || showJackpot || adModal) return;
     if (state.spinsRemaining <= 0 && freeSpinsLeft <= 0) {
       setAutoSpin(false);
       autoSpinRef.current = false;
@@ -335,7 +339,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
       if (autoSpinRef.current) doSpin();
     }, 600);
     return () => clearTimeout(t);
-  }, [autoSpin, spinning, showDoubleUp, showJackpot, adModal, state.spinsRemaining, freeSpinsLeft, doSpin, toast]);
+  }, [autoSpin, spinning, featureLocked, showJackpot, adModal, state.spinsRemaining, freeSpinsLeft, doSpin, toast]);
 
   const handleDailyReward = () => {
     if (state.freeSpinsClaimed) {
@@ -530,8 +534,8 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
           onPointerCancel={() => setSpinButtonPressed(false)}
           onPointerLeave={() => setSpinButtonPressed(false)}
           onBlur={() => setSpinButtonPressed(false)}
-          disabled={!canSpin || spinning}
-          aria-label={spinning ? 'Reels spinning' : 'Spin reels'}
+          disabled={!canSpin || spinning || featureLocked}
+          aria-label={featureLocked ? 'Complete the active feature before spinning' : spinning ? 'Reels spinning' : 'Spin reels'}
           className="absolute z-30 disabled:opacity-60"
           style={{ top: '62.33756%', left: '36%', width: '28%', height: '11.45787%' }}
         >
