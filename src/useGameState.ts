@@ -318,8 +318,22 @@ export function useGameState(userId: string | null) {
     }));
   }, [updateState]);
 
-  const claimDailyBonusSpins = useCallback(() => {
-    updateState((prev) => prev.freeSpinsClaimed ? prev : { ...prev, freeSpinsClaimed: true, spinsRemaining: prev.spinsRemaining + FREE_SPINS_DAILY_BONUS });
+  const claimDailyBonusSpins = useCallback(async (): Promise<number> => {
+    const { data, error } = await supabase.functions.invoke('reactor-reels-spin', {
+      body: { action: 'claim_daily_bonus' },
+    });
+    if (error) throw error;
+    const spinsRemaining = Number(data?.spinsRemaining);
+    const grantedSpins = Number(data?.grantedSpins);
+    if (!Number.isFinite(spinsRemaining) || !Number.isFinite(grantedSpins) || grantedSpins !== FREE_SPINS_DAILY_BONUS) {
+      throw new Error('The server returned an invalid daily spin reward.');
+    }
+    updateState((prev) => ({
+      ...prev,
+      spinsRemaining,
+      freeSpinsClaimed: true,
+    }));
+    return grantedSpins;
   }, [updateState]);
 
   const claimDailyBoost = useCallback(() => {
