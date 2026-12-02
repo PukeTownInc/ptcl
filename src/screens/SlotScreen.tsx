@@ -375,14 +375,15 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
       toast('error', 'RISK WHEEL SESSION MISSING', 'Please refresh before claiming this result.');
       return;
     }
+    doubleUpResolvedRef.current = true;
     const { data, error } = await supabase.functions.invoke('reactor-reels-wheel', {
       body: { action: 'claim', requestId },
     });
     if (error || !data) {
+      doubleUpResolvedRef.current = false;
       toast('error', 'REWARD NOT SETTLED', 'Your result is still pending. Keep this page open and try again.');
       return;
     }
-    doubleUpResolvedRef.current = true;
     wheelRequestIdRef.current = null;
     setRestoredWheelResult(null);
     setShowDoubleUp(false);
@@ -410,14 +411,15 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
 
   const handleForfeit = useCallback(async () => {
     if (doubleUpResolvedRef.current) return;
+    doubleUpResolvedRef.current = true;
     const { data, error } = await supabase.functions.invoke('reactor-reels-wheel', {
       body: { action: 'forfeit' },
     });
     if (error || data?.forfeited !== true) {
+      doubleUpResolvedRef.current = false;
       toast('error', 'FORFEIT NOT COMPLETED', 'Your Risk Wheel stake is still pending. Try again.');
       return;
     }
-    doubleUpResolvedRef.current = true;
     wheelRequestIdRef.current = null;
     setRestoredWheelResult(null);
     setShowDoubleUp(false);
