@@ -151,15 +151,13 @@ export function RoadmapScreen({ onNavigate, actions }: Props) {
     if (isClaimed) return;
     // Lock button instantly
     setLocalClaimed(true);
-    // Claim gift and check success
-    const success = actions.claimRoadmapDailyGift();
-    if (!success) {
-      // Unlock if failed
-      setLocalClaimed(false);
-      return;
-    }
-    // Award spins from the server before confirming the gift.
+    // Confirm the spin award with the server before marking the gift claimed.
     actions.claimSpinReward('roadmap_daily_gift').then(() => {
+      const success = actions.claimRoadmapDailyGift();
+      if (!success) {
+        setLocalClaimed(false);
+        return;
+      }
       actions.addXP(10, false, true);
       toast.show('🎉 Thanks! +10 Exposure • +3 Twists added!');
     }).catch((error) => {
