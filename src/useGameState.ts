@@ -326,6 +326,29 @@ export function useGameState(userId: string | null) {
     return grantedSpins;
   }, [updateState]);
 
+  const bankRadiationSweep = useCallback(async (
+    rewards: { pp: number; spins: number; xp: number },
+    requestId: string,
+  ) => {
+    const { data, error } = await supabase.functions.invoke('reactor-reels-spin', {
+      body: { action: 'bank_radiation_sweep', requestId, ...rewards },
+    });
+    if (error) throw error;
+    if (![data?.spinsRemaining, data?.lockedPotPP, data?.xpTotal].every((v) => Number.isFinite(Number(v)))) {
+      throw new Error('The server returned an invalid Radiation Sweep settlement.');
+    }
+    updateState((prev) => ({
+      ...prev,
+      spinsRemaining: Number(data.spinsRemaining),
+      lockedPotPP: Number(data.lockedPotPP),
+      xp: Number(data.xpTotal),
+      totalEarnedPP: Number(data.totalEarnedPP ?? prev.totalEarnedPP),
+      ppEarnedToday: Number(data.ppEarnedToday ?? prev.ppEarnedToday),
+      dailyXpFree: Number(data.dailyXpFree ?? prev.dailyXpFree),
+    }));
+    return { pp: Number(data.pp), spins: Number(data.spins), xp: Number(data.xp) };
+  }, [updateState]);
+
   const watchAd = useCallback(() => {
     updateState((prev) => ({
       ...prev,
@@ -692,7 +715,7 @@ export function useGameState(userId: string | null) {
     state,
     cloudLoading, cloudLoadError, cloudSaveError,
     addXP, addPP, isPotFull, unlockPot,
-    recordSpin, addSpins, claimSpinReward, watchAd, claimDailyBonusSpins, claimDailyBoost,
+    recordSpin, addSpins, claimSpinReward, bankRadiationSweep, watchAd, claimDailyBonusSpins, claimDailyBoost,
     claimRoadmapDailyGift, loginCheck, setFaucetpayEmail, adjustWithdrawablePP, recordWithdrawal,
     activateXPBoost, activateHotStreak, activatePotAccel, useDoubleUp,
     useExtraLucky, syncReactorSpinReward, setDoubleUpPending, syncReactorSpinSettlement, hydrateReactorReelsState, syncReactorWheelSettlement, setExtraLuckyPending,
