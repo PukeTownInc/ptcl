@@ -171,6 +171,8 @@ declare
   v_existing public.reactor_reels_reward_claims%rowtype;
   v_data jsonb;
   v_balance integer;
+  v_last_claim date;
+  v_streak_day integer;
 begin
   if p_user_id is null or p_reward_key is null then raise exception 'Player and reward key are required' using errcode = '22023'; end if;
   case
@@ -201,21 +203,16 @@ begin
   end if;
   if p_reward_key='streak' then
     if coalesce((v_data->>'streakClaimedToday')::boolean,false) then raise exception 'Daily streak already claimed' using errcode = '23505'; end if;
-    declare
-      v_last_claim date;
-      v_streak_day integer;
-    begin
-      v_last_claim := nullif(v_data->>'lastStreakClaimDate','')::date;
-      v_streak_day := coalesce((v_data->>'streakDay')::integer,0);
-      if v_last_claim is not null and (v_today - v_last_claim) >= 2 then v_streak_day := 0; end if;
-      v_streak_day := case when v_streak_day >= 7 then 1 else v_streak_day + 1 end;
-      v_award := case v_streak_day when 1 then 2 when 2 then 3 when 3 then 4 when 4 then 5 when 5 then 7 when 6 then 8 else 15 end;
-      v_data := jsonb_set(v_data,'{streakDay}',to_jsonb(v_streak_day),true);
-      v_data := jsonb_set(v_data,'{streakClaimedToday}','true'::jsonb,true);
-      v_data := jsonb_set(v_data,'{streakAdWatchedToday}','true'::jsonb,true);
-      v_data := jsonb_set(v_data,'{lastStreakClaimDate}',to_jsonb(v_today::text),true);
-      v_data := jsonb_set(v_data,'{bestStreak}',to_jsonb(greatest(coalesce((v_data->>'bestStreak')::integer,0),v_streak_day)),true);
-    end;
+    v_last_claim := nullif(v_data->>'lastStreakClaimDate','')::date;
+    v_streak_day := coalesce((v_data->>'streakDay')::integer,0);
+    if v_last_claim is not null and (v_today - v_last_claim) >= 2 then v_streak_day := 0; end if;
+    v_streak_day := case when v_streak_day >= 7 then 1 else v_streak_day + 1 end;
+    v_award := case v_streak_day when 1 then 2 when 2 then 3 when 3 then 4 when 4 then 5 when 5 then 7 when 6 then 8 else 15 end;
+    v_data := jsonb_set(v_data,'{streakDay}',to_jsonb(v_streak_day),true);
+    v_data := jsonb_set(v_data,'{streakClaimedToday}','true'::jsonb,true);
+    v_data := jsonb_set(v_data,'{streakAdWatchedToday}','true'::jsonb,true);
+    v_data := jsonb_set(v_data,'{lastStreakClaimDate}',to_jsonb(v_today::text),true);
+    v_data := jsonb_set(v_data,'{bestStreak}',to_jsonb(greatest(coalesce((v_data->>'bestStreak')::integer,0),v_streak_day)),true);
   elsif p_reward_key='daily_boost' then
     if coalesce((v_data->>'dailyBoostClaimed')::boolean,false) then raise exception 'Daily Radiation Surge already claimed' using errcode = '23505'; end if;
     v_data:=jsonb_set(v_data,'{dailyBoostClaimed}','true'::jsonb,true);
