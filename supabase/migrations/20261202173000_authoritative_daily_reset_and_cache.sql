@@ -265,7 +265,8 @@ begin
     'withdrawalHistory','lastWithdraw','slotHistory','totalSpins','spinsToday','jackpotWins',
     'potAccelUntil','hotStreakUntil','lastFreeCacheClaimDate','blueCacheAdClaims',
     'blueCacheClaimedToday','purpleCacheAdClaimedDate','jackpotFragments',
-    'allMissionsBonusClaimed','allMissionsAdBonusClaimed'
+    'allMissionsBonusClaimed','allMissionsAdBonusClaimed','lastReset',
+    'streakClaimedToday','streakAdWatchedToday','streakDay','lastStreakClaimDate','bestStreak'
   ]::text[];
   v_progress := v_progress #- '{missions,roadmapDailyGiftClaimed}';
   update public.user_profiles
