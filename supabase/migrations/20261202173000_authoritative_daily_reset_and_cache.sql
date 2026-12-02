@@ -177,22 +177,13 @@ begin
     when p_reward_key = 'daily_boost' then v_award:=5;
     when p_reward_key = 'roadmap_daily_gift' then v_award:=3;
     when p_reward_key = 'all_missions_ad' then v_award:=10;
-    when p_reward_key = 'radiation_sweep' then v_award:=1;
-    when p_reward_key = 'extra_lucky' then v_award:=3;
-    when p_reward_key = 'jackpot_fragments' then v_award:=50;
     when p_reward_key = 'mission_ad:claistreak' then v_award:=5;
     when p_reward_key = 'mission_ad:roadmapDailyGift' then v_award:=5;
     when p_reward_key = 'mission_ad:spins' then v_award:=5;
     when p_reward_key = 'mission_ad:earnpp' then v_award:=5;
     when p_reward_key = 'mission_ad:wheel' then v_award:=5;
     when p_reward_key = 'mission_ad:ads' then v_award:=5;
-    when p_reward_key = 'streak:1' then v_award:=2;
-    when p_reward_key = 'streak:2' then v_award:=3;
-    when p_reward_key = 'streak:3' then v_award:=4;
-    when p_reward_key = 'streak:4' then v_award:=5;
-    when p_reward_key = 'streak:5' then v_award:=7;
-    when p_reward_key = 'streak:6' then v_award:=8;
-    when p_reward_key = 'streak:7' then v_award:=15;
+    when p_reward_key = 'streak' then v_award:=0;
     else raise exception 'Unsupported spin reward source' using errcode = '22023';
   end case;
   perform public.ensure_reactor_reels_daily_reset(p_user_id);
@@ -208,7 +199,24 @@ begin
   if found then
     return jsonb_build_object('grantedSpins',v_existing.spins_awarded,'spinsRemaining',coalesce((v_data->>'spinsRemaining')::integer,0),'alreadyClaimed',true);
   end if;
-  if p_reward_key='daily_boost' then
+  if p_reward_key='streak' then
+    if coalesce((v_data->>'streakClaimedToday')::boolean,false) then raise exception 'Daily streak already claimed' using errcode = '23505'; end if;
+    declare
+      v_last_claim date;
+      v_streak_day integer;
+    begin
+      v_last_claim := nullif(v_data->>'lastStreakClaimDate','')::date;
+      v_streak_day := coalesce((v_data->>'streakDay')::integer,0);
+      if v_last_claim is not null and (v_today - v_last_claim) >= 2 then v_streak_day := 0; end if;
+      v_streak_day := case when v_streak_day >= 7 then 1 else v_streak_day + 1 end;
+      v_award := case v_streak_day when 1 then 2 when 2 then 3 when 3 then 4 when 4 then 5 when 5 then 7 when 6 then 8 else 15 end;
+      v_data := jsonb_set(v_data,'{streakDay}',to_jsonb(v_streak_day),true);
+      v_data := jsonb_set(v_data,'{streakClaimedToday}','true'::jsonb,true);
+      v_data := jsonb_set(v_data,'{streakAdWatchedToday}','true'::jsonb,true);
+      v_data := jsonb_set(v_data,'{lastStreakClaimDate}',to_jsonb(v_today::text),true);
+      v_data := jsonb_set(v_data,'{bestStreak}',to_jsonb(greatest(coalesce((v_data->>'bestStreak')::integer,0),v_streak_day)),true);
+    end;
+  elsif p_reward_key='daily_boost' then
     if coalesce((v_data->>'dailyBoostClaimed')::boolean,false) then raise exception 'Daily Radiation Surge already claimed' using errcode = '23505'; end if;
     v_data:=jsonb_set(v_data,'{dailyBoostClaimed}','true'::jsonb,true);
   elsif p_reward_key='roadmap_daily_gift' then
@@ -222,9 +230,6 @@ begin
     if not coalesce(v_data->'dailyMissionClaims','[]'::jsonb) ? substring(p_reward_key from 12) then raise exception 'Claim the base mission before its advert reward' using errcode = '42501'; end if;
     if coalesce(v_data->'dailyMissionClaims','[]'::jsonb) ? (substring(p_reward_key from 12)||':ad') then raise exception 'Mission advert reward already claimed' using errcode = '23505'; end if;
     v_data:=jsonb_set(v_data,'{dailyMissionClaims}',coalesce(v_data->'dailyMissionClaims','[]'::jsonb)||to_jsonb(substring(p_reward_key from 12)||':ad'),true);
-  elsif left(p_reward_key,7)='streak:' then
-    if coalesce((v_data->>'streakClaimedToday')::boolean,false) then raise exception 'Daily streak already claimed' using errcode = '23505'; end if;
-    v_data:=jsonb_set(v_data,'{streakClaimedToday}','true'::jsonb,true);
   end if;
   v_balance:=greatest(0,coalesce((v_data->>'spinsRemaining')::integer,0))+v_award;
   v_data:=jsonb_set(v_data,'{spinsRemaining}',to_jsonb(v_balance),true);
