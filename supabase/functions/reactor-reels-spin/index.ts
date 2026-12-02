@@ -213,6 +213,19 @@ Deno.serve(async (req: Request) => {
       return json(reward);
     }
 
+    if (body?.action === "claim_mystery_spins") {
+      const requestId = String(body?.requestId ?? "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+        return json({ error: "A valid reward requestId is required" }, 400);
+      }
+      const { data: reward, error: rewardError } = await admin.rpc("claim_reactor_reels_mystery_spins", {
+        p_user_id: user.id,
+        p_request_id: requestId,
+      });
+      if (rewardError) return json({ error: rewardError.message }, 400);
+      return json(reward);
+    }
+
     const requestId = String(body?.requestId ?? "");
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
       return json({ error: "A valid requestId is required" }, 400);
