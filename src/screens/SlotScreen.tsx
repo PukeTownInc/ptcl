@@ -626,6 +626,24 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
           style={{ top: '76.1%', left: '77%', width: '19%', height: '21.2%' }}
         />
 
+        {/* Feature games are anchored to the reels artwork so the underlying screen remains visible. */}
+        {showDoubleUp && state.doubleUpPending && (
+          <SpinWheelModal
+            stake={state.doubleUpPending}
+            onWatchAd={() => setAdModal({ title: 'Absorb Radiation', subtitle: 'Watch ad to claim your Risk Wheel reward', reward: 'Claim Puke Points', onComplete: () => setAdModal(null) })}
+            onClaim={handleWheelResult}
+            onLose={() => { setShowDoubleUp(false); handleWheelResult({ outcome: 'lose', amount: 0 }); }}
+            onForfeit={handleForfeit}
+          />
+        )}
+
+        {showRadiationSweep && (
+          <RadiationSweepScreen
+            onClose={() => setShowRadiationSweep(false)}
+            onBank={handleRadiationSweepBank}
+          />
+        )}
+
       </div>
 
       <div className="max-w-[560px] mx-auto mt-3 space-y-3">
@@ -641,23 +659,6 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         {showHistory && <SpinHistory entries={spinHistory} onClose={() => setShowHistory(false)} />}
         {showPaytable && <PaytableModal onClose={() => setShowPaytable(false)} />}
       </div>
-
-      {showDoubleUp && state.doubleUpPending && (
-        <SpinWheelModal
-          stake={state.doubleUpPending}
-          onWatchAd={() => setAdModal({ title: 'Absorb Radiation', subtitle: 'Watch ad to claim your Risk Wheel reward', reward: 'Claim Puke Points', onComplete: () => setAdModal(null) })}
-          onClaim={handleWheelResult}
-          onLose={() => { setShowDoubleUp(false); handleWheelResult({ outcome: 'lose', amount: 0 }); }}
-          onForfeit={handleForfeit}
-        />
-      )}
-
-      {showRadiationSweep && (
-        <RadiationSweepScreen
-          onClose={() => setShowRadiationSweep(false)}
-          onBank={handleRadiationSweepBank}
-        />
-      )}
 
       {showJackpot && (
         <div className="fixed inset-0 z-[1240] flex items-center justify-center bg-black/75 p-5" role="dialog" aria-modal="true" aria-label="Toxic Jackpot">

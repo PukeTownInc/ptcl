@@ -86,8 +86,8 @@ export function RadiationSweepScreen({ onClose, onBank }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 z-[1250] overflow-y-auto bg-black flex items-start justify-center" role="dialog" aria-modal="true" aria-label="Radiation Sweep">
-      <section className="relative w-full max-w-[1100px] aspect-[3/2] min-h-[520px] overflow-hidden bg-[#020303] text-white shadow-[0_0_35px_#9a35ef88]">
+    <div className="absolute inset-0 z-[70] flex items-center justify-center overflow-hidden bg-black/35 backdrop-blur-[1px] p-2" role="dialog" aria-modal="true" aria-label="Radiation Sweep">
+      <section className="relative w-full max-w-[520px] max-h-[72%] aspect-[3/2] min-h-0 overflow-hidden rounded-xl bg-[#020303]/95 text-white shadow-[0_0_35px_#9a35ef88]">
         <img src="/radiation-sweep.png" alt="Radiation Sweep game board artwork" className="absolute inset-0 h-full w-full object-fill pointer-events-none" />
         <button onClick={close} aria-label="Close Radiation Sweep" className="absolute right-[1.1%] top-[1.2%] z-30 w-[4%] min-w-7 aspect-square rounded-lg border-2 border-purple-200 bg-[#230c35dd] text-xl font-black">×</button>
         <div className="absolute left-[24.2%] top-[15.1%] z-10 grid h-[66.2%] w-[52.5%] grid-cols-3 grid-rows-3 gap-x-[1.35%] gap-y-[1.8%]">
