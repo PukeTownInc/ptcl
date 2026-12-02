@@ -12,14 +12,18 @@ interface Props {
 export function HomeScreen({ state, actions, onNavigate }: Props) {
   const toast = useToast();
   const [adModal, setAdModal] = useState<null | { title: string; subtitle?: string; reward: string; onComplete: () => void }>(null);
-  const handleDailyBonus = () => {
+  const handleDailyBonus = async () => {
     if (state.freeSpinsClaimed) {
       toast('info', 'Already Contaminated', 'Return tomorrow for more');
       return;
     }
-    // ✅ No ad gate — direct claim, 5 spins only
-    actions.claimDailyBonusSpins();
-    toast('success', 'Contagion Absorbed!', '+5 Twists added');
+    try {
+      const granted = await actions.claimDailyBonusSpins();
+      toast('success', 'Contagion Absorbed!', `+${granted} Twists added`);
+    } catch (error) {
+      console.error('Daily Toxic Twists claim failed:', error);
+      toast('error', 'REWARD NOT CLAIMED', error instanceof Error ? error.message : 'Try again in a moment.');
+    }
   };
   const handleDailyBoost = () => {
     if (state.dailyBoostClaimed) {
