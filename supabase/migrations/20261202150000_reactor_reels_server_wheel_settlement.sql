@@ -50,6 +50,12 @@ begin
   if not found or v_state.pending_risk_stake is null or v_state.pending_risk_stake < 10 then
     raise exception 'No pending Risk Wheel stake' using errcode = '55000';
   end if;
+  if v_state.pending_risk_request_id = p_request_id then
+    select prepared_response into v_response
+      from public.reactor_reels_wheel_requests
+     where request_id = p_request_id and user_id = p_user_id;
+    if v_response is not null then return v_response; end if;
+  end if;
   if v_state.pending_risk_outcome is not null or v_state.pending_risk_request_id is not null then
     raise exception 'Risk Wheel outcome already prepared' using errcode = '55000';
   end if;
@@ -100,9 +106,9 @@ begin
     from public.reactor_reels_state
    where user_id = p_user_id
    for update;
-  if not found or v_state.pending_risk_request_id <> p_request_id
-     or v_state.pending_risk_stake <> v_request.stake
-     or v_state.pending_risk_outcome <> v_request.outcome then
+  if not found or v_state.pending_risk_request_id is distinct from p_request_id
+     or v_state.pending_risk_stake is distinct from v_request.stake
+     or v_state.pending_risk_outcome is distinct from v_request.outcome then
     raise exception 'Risk Wheel claim is no longer pending' using errcode = '55000';
   end if;
 
