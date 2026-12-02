@@ -540,7 +540,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
           onBlur={() => setSpinButtonPressed(false)}
           disabled={!canSpin || spinning || featurePopupPending}
           aria-label={spinning ? 'Reels spinning' : featurePopupPending ? 'Feature preparing' : 'Spin reels'}
-          className="absolute z-30 disabled:opacity-60"
+          className="absolute z-30"
           style={{ top: '62.33756%', left: '36%', width: '28%', height: '11.45787%' }}
         >
           <img
