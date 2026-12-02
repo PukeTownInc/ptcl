@@ -1,17 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { GameState, MissionState, WithdrawalRecord, CacheBoxTier, SpinResult } from './types';
+import type { GameState, MissionState, WithdrawalRecord, CacheBoxTier, CacheBoxReward, SpinResult } from './types';
 import {
   ALL_MISSIONS_BONUS,
-  CACHE_BOXES,
   DAILY_XP_BONUS_CAP,
   DAILY_XP_FREE_CAP,
   FREE_SPINS_BASE,
   FREE_SPINS_DAILY_BONUS,
-  JACKPOT_FRAGMENTS_TO_UNLOCK,
   MIN_UNLOCK_PP,
   MISSIONS,
   PLINKO_MULTIPLIERS,
-  rollCacheReward,
 } from './constants';
 import { supabase } from './lib/supabase';
 
@@ -169,6 +166,11 @@ export function useGameState(userId: string | null) {
 
     (async () => {
       try {
+        // The server owns the daily spin reset; hydrate it before reading profile progress.
+        const { error: resetError } = await supabase.functions.invoke('reactor-reels-spin', {
+          body: { action: 'get_state' },
+        });
+        if (resetError) throw resetError;
         const { data, error } = await supabase
           .from('user_profiles')
           .select('data')
@@ -377,52 +379,43 @@ export function useGameState(userId: string | null) {
     return !!stateRef.current && stateRef.current.purpleCacheAdClaimedDate !== today;
   }, []);
 
-  const openCacheBox = useCallback((tier: CacheBoxTier, viaAd = false): { ok: boolean; reward: ReturnType<typeof rollCacheReward> } => {
-    const box = CACHE_BOXES[tier];
-    if (!box || !stateRef.current) return { ok: false, reward: {} };
-    const today = todayUTC();
-    let result: { ok: boolean; reward: ReturnType<typeof rollCacheReward> } = { ok: false, reward: {} };
-
-    updateState((prev) => {
-      if (tier === 'blue') {
-        if (viaAd ? prev.blueCacheAdClaims >= 2 : prev.lastFreeCacheClaimDate === today) return prev;
-      } else if (tier === 'purple') {
-        if (viaAd ? prev.purpleCacheAdClaimedDate === today : prev.lockedPotPP < box.costPP) return prev;
-      } else {
-        if (prev.lockedPotPP < box.costPP) return prev;
-      }
-
-      const reward = rollCacheReward(tier);
-      result = { ok: true, reward };
-      let next = { ...prev };
-
-      if (tier === 'blue') {
-        if (viaAd) next.blueCacheAdClaims = prev.blueCacheAdClaims + 1;
-        else { next.lastFreeCacheClaimDate = today; next.blueCacheClaimedToday = true; }
-      } else if (tier === 'purple') {
-        if (viaAd) next.purpleCacheAdClaimedDate = today;
-        else next.lockedPotPP = Math.max(0, next.lockedPotPP - box.costPP);
-      } else next.lockedPotPP = Math.max(0, next.lockedPotPP - box.costPP);
-
-      if (reward.xp) { next.xp += reward.xp; next.dailyXpFree += reward.xp; }
-      if (reward.spins) next.spinsRemaining += reward.spins;
-      if (reward.pp) {
-        next.lockedPotPP = Math.min(next.lockedPotPP + reward.pp, 500000);
-        next.totalEarnedPP += reward.pp;
-        next.ppEarnedToday += reward.pp;
-      }
-      if (reward.jackpotFragment) {
-        next.jackpotFragments += 1;
-        if (next.jackpotFragments >= JACKPOT_FRAGMENTS_TO_UNLOCK) {
-          next.jackpotFragments = 0;
-          next.spinsRemaining += 50;
-        }
-      }
-
-      return next;
+  const openCacheBox = useCallback(async (
+    tier: CacheBoxTier,
+    viaAd = false,
+    requestId: string,
+  ): Promise<{ ok: boolean; reward: CacheBoxReward }> => {
+    const { data, error } = await supabase.functions.invoke('reactor-reels-spin', {
+      body: { action: 'open_cache_box', tier, viaAd, requestId },
     });
-
-    return result;
+    if (error) throw error;
+    const reward = data?.reward as CacheBoxReward | undefined;
+    const values = [
+      data?.spinsRemaining, data?.lockedPotPP, data?.xp,
+      data?.jackpotFragments, data?.totalEarnedPP, data?.ppEarnedToday,
+      data?.dailyXpFree, data?.lastFreeCacheClaimDate,
+      data?.blueCacheAdClaims, data?.purpleCacheAdClaimedDate,
+    ];
+    if (!reward || !Number.isInteger(Number(data?.spinsRemaining))
+      || !Number.isFinite(Number(data?.lockedPotPP))
+      || !Number.isFinite(Number(data?.xp))
+      || !Number.isInteger(Number(data?.jackpotFragments))) {
+      throw new Error('The server returned an invalid cache reward.');
+    }
+    updateState((prev) => ({
+      ...prev,
+      spinsRemaining: Number(data.spinsRemaining),
+      lockedPotPP: Number(data.lockedPotPP),
+      xp: Number(data.xp),
+      jackpotFragments: Number(data.jackpotFragments),
+      totalEarnedPP: Number(data.totalEarnedPP ?? prev.totalEarnedPP),
+      ppEarnedToday: Number(data.ppEarnedToday ?? prev.ppEarnedToday),
+      dailyXpFree: Number(data.dailyXpFree ?? prev.dailyXpFree),
+      lastFreeCacheClaimDate: data.lastFreeCacheClaimDate ?? prev.lastFreeCacheClaimDate,
+      blueCacheAdClaims: Number(data.blueCacheAdClaims ?? prev.blueCacheAdClaims),
+      purpleCacheAdClaimedDate: data.purpleCacheAdClaimedDate ?? prev.purpleCacheAdClaimedDate,
+      blueCacheClaimedToday: data.blueCacheClaimedToday ?? prev.blueCacheClaimedToday,
+    }));
+    return { ok: true, reward };
   }, [updateState]);
 
   const playPlinko = useCallback((betPP: number, chosenPocketIndex?: number): { ok: boolean; pocketIndex: number; multiplier: number; payoutPP: number } => {
