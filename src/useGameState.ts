@@ -597,19 +597,17 @@ export function useGameState(userId: string | null) {
     return accepted;
   }, [updateState]);
 
-  const claimAllMissionsBonus = useCallback((): boolean => {
+  const claimAllMissionsBonus = useCallback(async (): Promise<boolean> => {
+    const { data, error } = await supabase.functions.invoke('reactor-reels-spin', {
+      body: { action: 'claim_all_missions_base' },
+    });
+    if (error) throw error;
+    if (data?.claimed !== true) throw new Error('The server did not confirm the mission bonus.');
     let accepted = false;
     updateState((prev) => {
       if (prev.allMissionsBonusClaimed) return prev;
       accepted = true;
-      const { baseXp, baseSpins } = ALL_MISSIONS_BONUS;
-      return {
-        ...prev,
-        allMissionsBonusClaimed: true,
-        xp: prev.xp + baseXp,
-        dailyXpFree: prev.dailyXpFree + baseXp,
-        spinsRemaining: prev.spinsRemaining + baseSpins,
-      };
+      return { ...prev, allMissionsBonusClaimed: true };
     });
     return accepted;
   }, [updateState]);
