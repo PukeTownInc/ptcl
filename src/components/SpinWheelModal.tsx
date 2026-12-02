@@ -17,6 +17,7 @@ const SEGMENTS = [
 interface Props {
   stake: number;
   onPrepareSpin: () => Promise<{ requestId: string; outcome: WheelOutcome }>;
+  restoredResult?: { requestId: string; outcome: WheelOutcome } | null;
   onClaim: () => void;
   onLose: () => void;
   onForfeit: () => void;
@@ -32,6 +33,15 @@ export function SpinWheelModal({ stake, onClaim, onLose, onForfeit, onWatchAd }:
   useEffect(() => {
     return () => { if (spinTimer.current) clearTimeout(spinTimer.current); };
   }, []);
+
+  useEffect(() => {
+    if (!restoredResult) return;
+    const index = SEGMENTS.findIndex((segment) => segment.id === restoredResult.outcome);
+    if (index >= 0) {
+      setLandedIndex(index);
+      setPhase('result');
+    }
+  }, [restoredResult?.requestId, restoredResult?.outcome]);
   const handleSpin = useCallback(async () => {
     if (phase !== 'idle') return;
     setPhase('spinning');
