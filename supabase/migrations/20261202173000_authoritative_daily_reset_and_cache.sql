@@ -262,7 +262,7 @@ begin
   v_progress := p_progress - array[
     'lockedPotPP','withdrawablePP','totalEarnedPP','ppEarnedToday',
     'spinsRemaining','freeSpinsClaimed','dailySpinRewardClaimedOn','dailyBoostClaimed',
-    'withdrawalHistory','lastWithdraw','slotHistory','totalSpins','spinsToday','jackpotWins',
+    'withdrawalHistory','lastWithdraw','slotHistory','totalSpins','spinsToday','jackpotWins','dailyUnlocksUsed',
     'potAccelUntil','hotStreakUntil','lastFreeCacheClaimDate','blueCacheAdClaims',
     'blueCacheClaimedToday','purpleCacheAdClaimedDate','jackpotFragments',
     'allMissionsBonusClaimed','allMissionsAdBonusClaimed','lastReset',
