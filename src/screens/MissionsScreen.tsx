@@ -128,13 +128,17 @@ export function MissionsScreen({ state, actions }: Props) {
       title: '☢️ Radiation Bonus',
       subtitle: 'Absorb broadcast for extra contamination',
       reward: `+${mission.adXp} Exposure + ${mission.adSpins} Twists`,
-      onComplete: () => {
-        const accepted = actions.claimMissionReward(adClaimId, true);
-        if (!accepted) return;
-        actions.addXP(mission.adXp, true, true);
-        actions.addSpins(mission.adSpins);
-        actions.watchAd();
-        toast('success', 'Radiation Absorbed!', `+${mission.adXp} Exposure + ${mission.adSpins} Twists`);
+      onComplete: async () => {
+        try {
+          await actions.claimSpinReward(`mission_ad:${id}`);
+          const accepted = actions.claimMissionReward(adClaimId, true);
+          if (!accepted) return;
+          actions.watchAd();
+          toast('success', 'Radiation Absorbed!', `+${mission.adXp} Exposure + ${mission.adSpins} Twists`);
+        } catch (error) {
+          console.error('Mission advert reward failed:', error);
+          toast('error', 'REWARD NOT CLAIMED', error instanceof Error ? error.message : 'Try again shortly.');
+        }
       },
     });
   };
