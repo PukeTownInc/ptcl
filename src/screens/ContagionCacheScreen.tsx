@@ -12,7 +12,7 @@ interface Props {
 export function ContagionCacheScreen({ state, actions, onBack }: Props) {
   const toast = useToast();
   const [opening, setOpening] = useState<CacheBoxTier | null>(null);
-  const cacheRequestIdRef = useRef<string | null>(null);
+  const cacheRequestIdRef = useRef<{ id: string; tier: CacheBoxTier; viaAd: boolean } | null>(null);
   const [adModalData, setAdModalData] = useState<{
     title: string;
     subtitle?: string;
@@ -26,8 +26,11 @@ export function ContagionCacheScreen({ state, actions, onBack }: Props) {
   const doOpenBox = async (tier: CacheBoxTier, viaAd: boolean) => {
     if (opening) return;
     setOpening(tier);
-    const requestId = cacheRequestIdRef.current ?? crypto.randomUUID();
-    cacheRequestIdRef.current = requestId;
+    const pendingRequest = cacheRequestIdRef.current;
+    const requestId = pendingRequest && pendingRequest.tier === tier && pendingRequest.viaAd === viaAd
+      ? pendingRequest.id
+      : crypto.randomUUID();
+    cacheRequestIdRef.current = { id: requestId, tier, viaAd };
     try {
       const { ok, reward } = await actions.openCacheBox(tier, viaAd, requestId);
       if (!ok) throw new Error('Cache could not be opened.');
