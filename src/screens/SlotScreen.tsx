@@ -10,6 +10,7 @@ import { useToast } from '../components/Toast';
 import { AdModal } from '../components/AdModal';
 import { SpinWheelModal, type WheelResult } from '../components/SpinWheelModal';
 import { RadiationSweepScreen } from '../components/RadiationSweepScreen';
+import { supabase } from '../lib/supabase';
 
 const REEL_DISPLAY = 3;
 type ReelPhase = 'idle' | 'spinning' | 'stopped';
@@ -22,6 +23,16 @@ type SpinHistoryEntry =
   | { kind: 'forfeit'; pp: number };
 
 const MAX_HISTORY = 20;
+type SettledSpinResult = SpinResult & {
+  settledPP: number;
+  payoutPP: number;
+  pendingRiskStake: number | null;
+  freeSpinsRemaining: number;
+  spinsRemaining: number;
+  lockedPotPP: number;
+  xp: number;
+  usedFreeSpin: boolean;
+};
 export function SlotScreen({ state, actions }: { state: GameState; actions: GameActions; onNavigate?: (screen: Screen) => void }) {
   const toast = useToast();
   const [grid, setGrid] = useState<SymbolId[][]>(() => {
@@ -118,7 +129,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
     return () => clearInterval(interval);
   }, [spinning, winPP, lastResult]);
 
-  const doSpin = useCallback(() => {
+  const doSpin = useCallback(async () => {
     if (spinning || featureLocked) return;
     if (state.spinsRemaining <= 0 && freeSpinsLeft <= 0) {
       toast('error', 'No Toxic Twists Left', 'Absorb radiation or wait for daily dose');
@@ -131,7 +142,39 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
     setShowWinToast(false);
     setLastResult(null);
     setReelPhases(['spinning', 'spinning', 'spinning', 'spinning', 'spinning']);
-    const result = engine.spin(stickyWildPositions);
+    let result: SettledSpinResult;
+    try {
+      const requestId = crypto.randomUUID();
+      const { data, error } = await supabase.functions.invoke('reactor-reels-spin', {
+        body: { requestId },
+      });
+      if (error) throw error;
+      if (!data || typeof data !== 'object' || !Array.isArray(data.grid)) {
+        throw new Error('The server returned an invalid spin result.');
+      }
+      result = data as SettledSpinResult;
+      if (!Number.isFinite(result.settledPP) || !Number.isFinite(result.spinsRemaining)
+        || !Number.isFinite(result.lockedPotPP) || !Number.isFinite(result.xp)
+        || !Number.isFinite(result.freeSpinsRemaining)) {
+        throw new Error('The server settlement was incomplete.');
+      }
+      actions.syncReactorSpinSettlement({
+        spinsRemaining: result.spinsRemaining,
+        lockedPotPP: result.lockedPotPP,
+        xp: result.xp,
+        payoutPP: Number(result.payoutPP ?? 0),
+        pendingRiskStake: result.pendingRiskStake,
+        jackpot: result.jackpot,
+      });
+      setFreeSpinsLeft(result.freeSpinsRemaining);
+      setStickyWildPositions(result.stickyWildPositions ?? []);
+    } catch (error) {
+      console.error('Reactor Reels server spin failed:', error);
+      setSpinning(false);
+      setReelPhases(['idle', 'idle', 'idle', 'idle', 'idle']);
+      toast('error', 'SPIN NOT COMPLETED', error instanceof Error ? error.message : 'Unable to reach the secure spin service. Try again.');
+      return;
+    }
     setLastResult(result);
     setHazardRevealPositions(result.hazardPositions);
     // Each reel receives a moving 12-symbol strip: nine fillers followed by
@@ -187,7 +230,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
       }, baseDelay + r * stagger);
       stopTimers.current.push(t);
     }
-    function finishSpin(res: SpinResult) {
+    function finishSpin(res: SettledSpinResult) {
       setSpinning(false);
       setReelPhases(['idle', 'idle', 'idle', 'idle', 'idle']);
       setLastResult(res);
@@ -214,11 +257,10 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         setFeatureRevealPending(true);
         setTimeout(() => { setShowRadiationSweep(true); setFeatureRevealPending(false); }, featureRevealDelay);
       }
-      let finalPP = res.totalPP;
+      // The server has already applied active boosts and settled the spin.
+      const finalPP = res.settledPP;
       const hadPotAccel = isPotAccelActive(state);
       const hadHotStreak = isHotStreakActive(state);
-      if (hadPotAccel) finalPP *= 2;
-      if (hadHotStreak) finalPP = Math.floor(finalPP * 1.5);
       const posSet = new Set<string>();
       res.wins.forEach((w) => w.positions.forEach(([r, row]) => posSet.add(`${r}-${row}`)));
       res.jackpot && res.grid.forEach((col, r) => col.forEach((s, row) => s === 'jackpot' && posSet.add(`${r}-${row}`)));
@@ -228,25 +270,14 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
       if (finalPP > 0) {
         setShowWinToast(true);
       }
-      const eligibleDoubleUp = finalPP >= 10;
-      if (finalPP > 0) {
-        if (eligibleDoubleUp) {
-          doubleUpResolvedRef.current = false;
-          actions.setDoubleUpPending(finalPP);
-          // Lock further spins while the win animation finishes and the Risk Wheel is pending.
-          setFeatureRevealPending(true);
-          setTimeout(() => { setShowDoubleUp(true); setFeatureRevealPending(false); }, featureRevealDelay);
-        } else {
-          actions.addPP(finalPP);
-        }
-      }
-      const usedBonusSpin = freeSpinsLeft > 0;
-      actions.recordSpin(!usedBonusSpin);
-      if (usedBonusSpin) {
-        setFreeSpinsLeft((n) => n - 1);
+      const eligibleDoubleUp = res.pendingRiskStake !== null && res.pendingRiskStake >= 10;
+      if (eligibleDoubleUp) {
+        doubleUpResolvedRef.current = false;
+        // The pending stake is already persisted by the server.
+        setFeatureRevealPending(true);
+        setTimeout(() => { setShowDoubleUp(true); setFeatureRevealPending(false); }, featureRevealDelay);
       }
       if (res.freeSpinsAwarded > 0) {
-        setFreeSpinsLeft((n) => n + res.freeSpinsAwarded);
         setScatterRespinPending(true);
         toast('success', `${res.freeSpinsAwarded} Toxic Twists!`, 'Contamination scatter triggered ☢️');
       }
