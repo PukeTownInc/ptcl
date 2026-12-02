@@ -71,6 +71,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   const turbo = false;
   const autoSpinRef = useRef(false);
   const doubleUpResolvedRef = useRef(false);
+  const reelsHydratedRef = useRef(false);
   const [spinHistory, setSpinHistory] = useState<SpinHistoryEntry[]>([]);
   const [potAccelCountdown, setPotAccelCountdown] = useState('');
   const [showPaytable, setShowPaytable] = useState(false);
@@ -81,6 +82,48 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
       stopTimers.current.forEach(clearTimeout);
     };
   }, []);
+
+  useEffect(() => {
+    if (reelsHydratedRef.current) return;
+    reelsHydratedRef.current = true;
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data, error } = await supabase.functions.invoke('reactor-reels-spin', {
+          body: { action: 'get_state' },
+        });
+        if (error) throw error;
+        if (cancelled || !data || typeof data !== 'object') return;
+        const snapshot = data as {
+          spinsRemaining: number;
+          lockedPotPP: number;
+          xp: number;
+          pendingRiskStake: number | null;
+          freeSpinsRemaining: number;
+          stickyWildPositions: [number, number][];
+        };
+        if (![snapshot.spinsRemaining, snapshot.lockedPotPP, snapshot.xp, snapshot.freeSpinsRemaining].every(Number.isFinite)) {
+          throw new Error('Invalid saved Reactor Reels state.');
+        }
+        actions.hydrateReactorReelsState({
+          spinsRemaining: snapshot.spinsRemaining,
+          lockedPotPP: snapshot.lockedPotPP,
+          xp: snapshot.xp,
+          pendingRiskStake: snapshot.pendingRiskStake,
+        });
+        setFreeSpinsLeft(snapshot.freeSpinsRemaining);
+        setStickyWildPositions(snapshot.stickyWildPositions ?? []);
+        if (snapshot.pendingRiskStake !== null && snapshot.pendingRiskStake >= 10) {
+          doubleUpResolvedRef.current = false;
+          setShowDoubleUp(true);
+        }
+      } catch (error) {
+        console.error('Reactor Reels state hydration failed:', error);
+        toast('error', 'GAME STATE NOT LOADED', 'Refresh the page before starting another spin.');
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [actions, toast]);
 
   useEffect(() => {
     const root = reelsRef.current;
