@@ -6,7 +6,6 @@ import {
   DAILY_XP_FREE_CAP,
   FREE_SPINS_BASE,
   FREE_SPINS_DAILY_BONUS,
-  MIN_UNLOCK_PP,
   MISSIONS,
 } from './constants';
 import { supabase } from './lib/supabase';
@@ -272,12 +271,24 @@ export function useGameState(userId: string | null) {
     return !!stateRef.current && stateRef.current.lockedPotPP >= 500000;
   }, []);
 
-  const unlockPot = useCallback(() => {
-    updateState((prev) => {
-      if (prev.lockedPotPP < MIN_UNLOCK_PP) return prev;
-      const moved = prev.lockedPotPP;
-      return { ...prev, lockedPotPP: 0, withdrawablePP: prev.withdrawablePP + moved, dailyUnlocksUsed: prev.dailyUnlocksUsed + 1 };
+  const unlockPot = useCallback(async (requestId: string): Promise<number> => {
+    const { data, error } = await supabase.functions.invoke('reactor-reels-spin', {
+      body: { action: 'unlock_vault', requestId },
     });
+    if (error) throw error;
+    const amountUnlocked = Number(data?.amountUnlocked);
+    if (!Number.isFinite(amountUnlocked) || amountUnlocked < 50000
+      || !Number.isFinite(Number(data?.lockedPotPP))
+      || !Number.isFinite(Number(data?.withdrawablePP))) {
+      throw new Error('The server returned an invalid vault unlock.');
+    }
+    updateState((prev) => ({
+      ...prev,
+      lockedPotPP: Number(data.lockedPotPP),
+      withdrawablePP: Number(data.withdrawablePP),
+      dailyUnlocksUsed: Number(data.dailyUnlocksUsed ?? prev.dailyUnlocksUsed),
+    }));
+    return amountUnlocked;
   }, [updateState]);
 
   const claimSpinReward = useCallback(async (rewardKey: string): Promise<number> => {
