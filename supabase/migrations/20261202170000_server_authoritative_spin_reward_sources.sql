@@ -71,6 +71,45 @@ begin
    for update;
   if not found then raise exception 'Player profile not found' using errcode = 'P0002'; end if;
 
+  -- Validate and set the associated claim flags under the same profile lock.
+  if p_reward_key = 'daily_boost' then
+    if coalesce((v_data->>'dailyBoostClaimed')::boolean, false) then
+      raise exception 'Daily Radiation Surge already claimed' using errcode = '23505';
+    end if;
+    v_data := jsonb_set(v_data, '{dailyBoostClaimed}', 'true'::jsonb, true);
+  elsif p_reward_key = 'roadmap_daily_gift' then
+    if coalesce((v_data->'missions'->>'roadmapDailyGiftClaimed')::boolean, false) then
+      raise exception 'Roadmap daily gift already claimed' using errcode = '23505';
+    end if;
+    v_data := jsonb_set(v_data, '{missions,roadmapDailyGiftClaimed}', 'true'::jsonb, true);
+  elsif p_reward_key = 'all_missions_ad' then
+    if not coalesce((v_data->>'allMissionsBonusClaimed')::boolean, false) then
+      raise exception 'Complete the base mission bonus first' using errcode = '42501';
+    end if;
+    if coalesce((v_data->>'allMissionsAdBonusClaimed')::boolean, false) then
+      raise exception 'All-missions advert bonus already claimed' using errcode = '23505';
+    end if;
+    v_data := jsonb_set(v_data, '{allMissionsAdBonusClaimed}', 'true'::jsonb, true);
+  elsif left(p_reward_key, 11) = 'mission_ad:' then
+    if not coalesce(v_data->'dailyMissionClaims', '[]'::jsonb) ? substring(p_reward_key from 12) then
+      raise exception 'Claim the base mission before its advert reward' using errcode = '42501';
+    end if;
+    if coalesce(v_data->'dailyMissionClaims', '[]'::jsonb) ? (substring(p_reward_key from 12) || ':ad') then
+      raise exception 'Mission advert reward already claimed' using errcode = '23505';
+    end if;
+    v_data := jsonb_set(
+      v_data,
+      '{dailyMissionClaims}',
+      coalesce(v_data->'dailyMissionClaims', '[]'::jsonb) || to_jsonb(substring(p_reward_key from 12) || ':ad'),
+      true
+    );
+  elsif left(p_reward_key, 7) = 'streak:' then
+    if coalesce((v_data->>'streakClaimedToday')::boolean, false) then
+      raise exception 'Daily streak already claimed' using errcode = '23505';
+    end if;
+    v_data := jsonb_set(v_data, '{streakClaimedToday}', 'true'::jsonb, true);
+  end if;
+
   v_balance := greatest(0, coalesce((v_data->>'spinsRemaining')::integer, 0)) + v_award;
   v_data := jsonb_set(v_data, '{spinsRemaining}', to_jsonb(v_balance), true);
 
