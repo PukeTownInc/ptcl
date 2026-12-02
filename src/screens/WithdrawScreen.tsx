@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Wallet, AlertTriangle, CheckCircle2, Clock, ArrowRight, Lock, History, LogIn, Tv } from 'lucide-react';
 import type { GameState, WithdrawalRecord } from '../types';
 import {
@@ -26,6 +26,7 @@ export function WithdrawScreen({ state, actions, isLoggedIn }: Props) {
   const [crypto, setCrypto] = useState(CRYPTO_OPTIONS[0].id);
   const [amountStr, setAmountStr] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const vaultUnlockRequestIdRef = useRef<string | null>(null);
   const [adModal, setAdModal] = useState<null | { title: string; subtitle?: string; reward: string; onComplete: () => void }>(null);
   const cooldownActive = state.lastWithdraw && Date.now() - state.lastWithdraw < WITHDRAW_COOLDOWN_MS;
   const cooldownMs = cooldownActive ? (WITHDRAW_COOLDOWN_MS - (Date.now() - (state.lastWithdraw as number))) : 0;
@@ -55,11 +56,18 @@ export function WithdrawScreen({ state, actions, isLoggedIn }: Props) {
       title: '☢️ RELEASE THE CONTAGION',
       subtitle: 'Watch video — absorb radiation to unlock the vault',
       reward: `Unlock ${formatPP(state.lockedPotPP)} Puke Points`,
-      onComplete: () => {
-        const amountToUnlock = state.lockedPotPP;
-        actions.unlockPot();
-        actions.watchAd();
-        toast('success', '☢️ VAULT UNLEASHED!', `+${formatPP(amountToUnlock)} PP released to Unlocked Contagion Vault!`);
+      onComplete: async () => {
+        const requestId = vaultUnlockRequestIdRef.current ?? crypto.randomUUID();
+        vaultUnlockRequestIdRef.current = requestId;
+        try {
+          const amountToUnlock = await actions.unlockPot(requestId);
+          vaultUnlockRequestIdRef.current = null;
+          actions.watchAd();
+          toast('success', '☢️ VAULT UNLEASHED!', `+${formatPP(amountToUnlock)} PP released to Unlocked Contagion Vault!`);
+        } catch (error) {
+          console.error('Vault unlock failed:', error);
+          toast('error', 'VAULT NOT UNLOCKED', error instanceof Error ? error.message : 'Try again shortly.');
+        }
       },
     });
   };
