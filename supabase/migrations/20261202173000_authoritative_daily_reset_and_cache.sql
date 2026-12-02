@@ -47,6 +47,11 @@ begin
     v_data := jsonb_set(v_data, '{ppEarnedToday}', '0'::jsonb, true);
     v_data := jsonb_set(v_data, '{streakClaimedToday}', 'false'::jsonb, true);
     v_data := jsonb_set(v_data, '{streakAdWatchedToday}', 'false'::jsonb, true);
+    if nullif(v_data->>'lastStreakClaimDate','') is not null
+      and ((now() at time zone 'utc')::date - (v_data->>'lastStreakClaimDate')::date) >= 2 then
+      v_data := jsonb_set(v_data, '{streakDay}', '0'::jsonb, true);
+      v_data := jsonb_set(v_data, '{lastStreakClaimDate}', 'null'::jsonb, true);
+    end if;
     v_data := jsonb_set(v_data, '{blueCacheAdClaims}', '0'::jsonb, true);
     v_data := jsonb_set(v_data, '{blueCacheClaimedToday}', 'false'::jsonb, true);
     v_data := jsonb_set(v_data, '{lastFreeCacheClaimDate}', 'null'::jsonb, true);
