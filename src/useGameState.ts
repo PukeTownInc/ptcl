@@ -310,6 +310,20 @@ export function useGameState(userId: string | null) {
     updateState((prev) => ({ ...prev, spinsRemaining: prev.spinsRemaining + n }));
   }, [updateState]);
 
+  const claimSpinReward = useCallback(async (rewardKey: string): Promise<number> => {
+    const { data, error } = await supabase.functions.invoke('reactor-reels-spin', {
+      body: { action: 'claim_spin_reward', rewardKey },
+    });
+    if (error) throw error;
+    const grantedSpins = Number(data?.grantedSpins);
+    const spinsRemaining = Number(data?.spinsRemaining);
+    if (!Number.isInteger(grantedSpins) || grantedSpins <= 0 || !Number.isInteger(spinsRemaining)) {
+      throw new Error('The server returned an invalid spin reward.');
+    }
+    updateState((prev) => ({ ...prev, spinsRemaining }));
+    return grantedSpins;
+  }, [updateState]);
+
   const watchAd = useCallback(() => {
     updateState((prev) => ({
       ...prev,
@@ -337,7 +351,7 @@ export function useGameState(userId: string | null) {
   }, [updateState]);
 
   const claimDailyBoost = useCallback(() => {
-    updateState((prev) => prev.dailyBoostClaimed ? prev : { ...prev, dailyBoostClaimed: true, spinsRemaining: prev.spinsRemaining + 5 });
+    updateState((prev) => prev.dailyBoostClaimed ? prev : { ...prev, dailyBoostClaimed: true, spinsRemaining: prev.spinsRemaining });
   }, [updateState]);
 
   const claimRoadmapDailyGift = useCallback(() => {
@@ -501,7 +515,7 @@ export function useGameState(userId: string | null) {
       ...prev,
       dailyExtraLucky: prev.dailyExtraLucky + 1,
       extraLuckyPending: false,
-      spinsRemaining: prev.spinsRemaining + 3,
+      spinsRemaining: prev.spinsRemaining,
     }));
   }, [updateState]);
 
@@ -590,7 +604,7 @@ export function useGameState(userId: string | null) {
         dailyMissionClaims: [...prev.dailyMissionClaims, missionId],
         xp: prev.xp + xpValue,
         dailyXpFree: prev.dailyXpFree + xpValue,
-        spinsRemaining: prev.spinsRemaining + spinsToAdd,
+        spinsRemaining: prev.spinsRemaining,
       };
     });
     return accepted;
@@ -624,7 +638,7 @@ export function useGameState(userId: string | null) {
         allMissionsAdBonusClaimed: true,
         xp: prev.xp + adXp,
         dailyXpBonus: prev.dailyXpBonus + adXp,
-        spinsRemaining: prev.spinsRemaining + adSpins,
+        spinsRemaining: prev.spinsRemaining,
       };
     });
     return accepted;
@@ -642,7 +656,7 @@ export function useGameState(userId: string | null) {
         streakAdWatchedToday: true,
         lastStreakClaimDate: todayUTC(),
         bestStreak,
-        spinsRemaining: prev.spinsRemaining + reward.spins,
+        spinsRemaining: prev.spinsRemaining,
         xp: prev.xp + reward.xp,
         dailyXpBonus: prev.dailyXpBonus + reward.xp,
         dailyAdVideosWatched: prev.dailyAdVideosWatched + 1,
@@ -653,7 +667,7 @@ export function useGameState(userId: string | null) {
   }, [updateState]);
 
   const recordReferral = useCallback(() => {
-    updateState((prev) => ({ ...prev, referrals: prev.referrals + 1, spinsRemaining: prev.spinsRemaining + 30 }));
+    updateState((prev) => ({ ...prev, referrals: prev.referrals + 1 }));
   }, [updateState]);
 
   const recordJackpot = useCallback(() => {
@@ -693,7 +707,7 @@ export function useGameState(userId: string | null) {
     state,
     cloudLoading, cloudLoadError, cloudSaveError,
     addXP, addPP, isPotFull, unlockPot,
-    recordSpin, addSpins, watchAd, claimDailyBonusSpins, claimDailyBoost,
+    recordSpin, addSpins, claimSpinReward, watchAd, claimDailyBonusSpins, claimDailyBoost,
     claimRoadmapDailyGift, loginCheck, setFaucetpayEmail, adjustWithdrawablePP, recordWithdrawal,
     activateXPBoost, activateHotStreak, activatePotAccel, useDoubleUp,
     useExtraLucky, syncReactorSpinReward, setDoubleUpPending, syncReactorSpinSettlement, hydrateReactorReelsState, syncReactorWheelSettlement, setExtraLuckyPending,
