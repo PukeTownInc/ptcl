@@ -184,9 +184,7 @@ Deno.serve(async (req: Request) => {
     if (body?.action === "get_state") {
       const { error: resetError } = await admin.rpc("ensure_reactor_reels_daily_reset", { p_user_id: user.id });
       if (resetError) throw resetError;
-      const { error: resetError } = await admin.rpc("ensure_reactor_reels_daily_reset", { p_user_id: user.id });
-    if (resetError) throw resetError;
-    const [{ data: profile, error: profileError }, { data: reelState, error: stateError }] = await Promise.all([
+      const [{ data: profile, error: profileError }, { data: reelState, error: stateError }] = await Promise.all([
         admin.from("user_profiles").select("data").eq("id", user.id).single(),
         admin.from("reactor_reels_state").select("free_spins_remaining,sticky_wild_positions,pending_risk_stake,pending_risk_outcome,pending_risk_request_id").eq("user_id", user.id).maybeSingle(),
       ]);
@@ -317,6 +315,8 @@ Deno.serve(async (req: Request) => {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
       return json({ error: "A valid requestId is required" }, 400);
     }
+    const { error: resetError } = await admin.rpc("ensure_reactor_reels_daily_reset", { p_user_id: user.id });
+    if (resetError) throw resetError;
 
     const [{ data: profile, error: profileError }, { data: reelState, error: stateError }] = await Promise.all([
       admin.from("user_profiles").select("data").eq("id", user.id).single(),
