@@ -24,7 +24,7 @@ interface Props {
   onWatchAd: (onComplete: () => void) => void; // Runs the claim only after the rewarded-ad flow completes
 }
 type Phase = 'idle' | 'spinning' | 'result';
-export function SpinWheelModal({ stake, onClaim, onLose, onForfeit, onWatchAd }: Props) {
+export function SpinWheelModal({ stake, onClaim, onLose, onForfeit, onWatchAd, onPrepareSpin, restoredResult }: Props) {
   const safeStake = Math.max(0, stake);
   const [rotation, setRotation] = useState(0);
   const [phase, setPhase] = useState<Phase>('idle');
