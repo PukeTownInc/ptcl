@@ -287,6 +287,19 @@ Deno.serve(async (req: Request) => {
       return json(banked);
     }
 
+    if (body?.action === "play_plinko") {
+      const requestId = String(body?.requestId ?? "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+        return json({ error: "A valid Plinko requestId is required" }, 400);
+      }
+      const { data: result, error: resultError } = await admin.rpc("settle_reactor_reels_plinko", {
+        p_user_id: user.id,
+        p_request_id: requestId,
+      });
+      if (resultError) return json({ error: resultError.message }, 400);
+      return json(result);
+    }
+
     const requestId = String(body?.requestId ?? "");
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
       return json({ error: "A valid requestId is required" }, 400);
