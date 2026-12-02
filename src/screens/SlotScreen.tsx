@@ -8,8 +8,9 @@ import type { GameActions } from '../useGameState';
 import { isHotStreakActive, isPotAccelActive } from '../useGameState';
 import { useToast } from '../components/Toast';
 import { AdModal } from '../components/AdModal';
-import { SpinWheelModal, type WheelResult } from '../components/SpinWheelModal';
+import { SpinWheelModal, type WheelOutcome } from '../components/SpinWheelModal';
 import { RadiationSweepScreen } from '../components/RadiationSweepScreen';
+import { supabase } from '../lib/supabase';
 
 const REEL_DISPLAY = 3;
 type ReelPhase = 'idle' | 'spinning' | 'stopped';
@@ -22,6 +23,16 @@ type SpinHistoryEntry =
   | { kind: 'forfeit'; pp: number };
 
 const MAX_HISTORY = 20;
+type SettledSpinResult = SpinResult & {
+  settledPP: number;
+  payoutPP: number;
+  pendingRiskStake: number | null;
+  freeSpinsRemaining: number;
+  spinsRemaining: number;
+  lockedPotPP: number;
+  xp: number;
+  usedFreeSpin: boolean;
+};
 export function SlotScreen({ state, actions }: { state: GameState; actions: GameActions; onNavigate?: (screen: Screen) => void }) {
   const toast = useToast();
   const [grid, setGrid] = useState<SymbolId[][]>(() => {
@@ -44,6 +55,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   const [showJackpot, setShowJackpot] = useState<{ type: string; amount: number } | null>(null);
   const [showRadiationSweep, setShowRadiationSweep] = useState(false);
   const [showDoubleUp, setShowDoubleUp] = useState(false);
+  const [restoredWheelResult, setRestoredWheelResult] = useState<{ requestId: string; outcome: WheelOutcome } | null>(null);
   const [featureRevealPending, setFeatureRevealPending] = useState(false);
   const featureLocked = featureRevealPending || showDoubleUp || showRadiationSweep || Boolean(state.doubleUpPending);
   const [adModal, setAdModal] = useState<null | { title: string; subtitle?: string; reward: string; onComplete: () => void }>(null);
@@ -60,6 +72,8 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   const turbo = false;
   const autoSpinRef = useRef(false);
   const doubleUpResolvedRef = useRef(false);
+  const reelsHydratedRef = useRef(false);
+  const wheelRequestIdRef = useRef<string | null>(null);
   const [spinHistory, setSpinHistory] = useState<SpinHistoryEntry[]>([]);
   const [potAccelCountdown, setPotAccelCountdown] = useState('');
   const [showPaytable, setShowPaytable] = useState(false);
@@ -70,6 +84,54 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
       stopTimers.current.forEach(clearTimeout);
     };
   }, []);
+
+  useEffect(() => {
+    if (reelsHydratedRef.current) return;
+    reelsHydratedRef.current = true;
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data, error } = await supabase.functions.invoke('reactor-reels-spin', {
+          body: { action: 'get_state' },
+        });
+        if (error) throw error;
+        if (cancelled || !data || typeof data !== 'object') return;
+        const snapshot = data as {
+          spinsRemaining: number;
+          lockedPotPP: number;
+          xp: number;
+          pendingRiskStake: number | null;
+          pendingRiskOutcome: WheelOutcome | null;
+          pendingRiskRequestId: string | null;
+          freeSpinsRemaining: number;
+          stickyWildPositions: [number, number][];
+        };
+        if (![snapshot.spinsRemaining, snapshot.lockedPotPP, snapshot.xp, snapshot.freeSpinsRemaining].every(Number.isFinite)) {
+          throw new Error('Invalid saved Reactor Reels state.');
+        }
+        actions.hydrateReactorReelsState({
+          spinsRemaining: snapshot.spinsRemaining,
+          lockedPotPP: snapshot.lockedPotPP,
+          xp: snapshot.xp,
+          pendingRiskStake: snapshot.pendingRiskStake,
+        });
+        setFreeSpinsLeft(snapshot.freeSpinsRemaining);
+        setStickyWildPositions(snapshot.stickyWildPositions ?? []);
+        if (snapshot.pendingRiskStake !== null && snapshot.pendingRiskStake >= 10) {
+          doubleUpResolvedRef.current = false;
+          setShowDoubleUp(true);
+          if (snapshot.pendingRiskOutcome && snapshot.pendingRiskRequestId) {
+            wheelRequestIdRef.current = snapshot.pendingRiskRequestId;
+            setRestoredWheelResult({ requestId: snapshot.pendingRiskRequestId, outcome: snapshot.pendingRiskOutcome });
+          }
+        }
+      } catch (error) {
+        console.error('Reactor Reels state hydration failed:', error);
+        toast('error', 'GAME STATE NOT LOADED', 'Refresh the page before starting another spin.');
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [actions.hydrateReactorReelsState, toast]);
 
   useEffect(() => {
     const root = reelsRef.current;
@@ -118,7 +180,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
     return () => clearInterval(interval);
   }, [spinning, winPP, lastResult]);
 
-  const doSpin = useCallback(() => {
+  const doSpin = useCallback(async () => {
     if (spinning || featureLocked) return;
     if (state.spinsRemaining <= 0 && freeSpinsLeft <= 0) {
       toast('error', 'No Toxic Twists Left', 'Absorb radiation or wait for daily dose');
@@ -131,7 +193,39 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
     setShowWinToast(false);
     setLastResult(null);
     setReelPhases(['spinning', 'spinning', 'spinning', 'spinning', 'spinning']);
-    const result = engine.spin(stickyWildPositions);
+    let result: SettledSpinResult;
+    try {
+      const requestId = crypto.randomUUID();
+      const { data, error } = await supabase.functions.invoke('reactor-reels-spin', {
+        body: { requestId },
+      });
+      if (error) throw error;
+      if (!data || typeof data !== 'object' || !Array.isArray(data.grid)) {
+        throw new Error('The server returned an invalid spin result.');
+      }
+      result = data as SettledSpinResult;
+      if (!Number.isFinite(result.settledPP) || !Number.isFinite(result.spinsRemaining)
+        || !Number.isFinite(result.lockedPotPP) || !Number.isFinite(result.xp)
+        || !Number.isFinite(result.freeSpinsRemaining)) {
+        throw new Error('The server settlement was incomplete.');
+      }
+      actions.syncReactorSpinSettlement({
+        spinsRemaining: result.spinsRemaining,
+        lockedPotPP: result.lockedPotPP,
+        xp: result.xp,
+        payoutPP: Number(result.payoutPP ?? 0),
+        pendingRiskStake: result.pendingRiskStake,
+        jackpot: result.jackpot,
+      });
+      setFreeSpinsLeft(result.freeSpinsRemaining);
+      setStickyWildPositions(result.stickyWildPositions ?? []);
+    } catch (error) {
+      console.error('Reactor Reels server spin failed:', error);
+      setSpinning(false);
+      setReelPhases(['idle', 'idle', 'idle', 'idle', 'idle']);
+      toast('error', 'SPIN NOT COMPLETED', error instanceof Error ? error.message : 'Unable to reach the secure spin service. Try again.');
+      return;
+    }
     setLastResult(result);
     setHazardRevealPositions(result.hazardPositions);
     // Each reel receives a moving 12-symbol strip: nine fillers followed by
@@ -187,7 +281,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
       }, baseDelay + r * stagger);
       stopTimers.current.push(t);
     }
-    function finishSpin(res: SpinResult) {
+    function finishSpin(res: SettledSpinResult) {
       setSpinning(false);
       setReelPhases(['idle', 'idle', 'idle', 'idle', 'idle']);
       setLastResult(res);
@@ -214,11 +308,10 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         setFeatureRevealPending(true);
         setTimeout(() => { setShowRadiationSweep(true); setFeatureRevealPending(false); }, featureRevealDelay);
       }
-      let finalPP = res.totalPP;
+      // The server has already applied active boosts and settled the spin.
+      const finalPP = res.settledPP;
       const hadPotAccel = isPotAccelActive(state);
       const hadHotStreak = isHotStreakActive(state);
-      if (hadPotAccel) finalPP *= 2;
-      if (hadHotStreak) finalPP = Math.floor(finalPP * 1.5);
       const posSet = new Set<string>();
       res.wins.forEach((w) => w.positions.forEach(([r, row]) => posSet.add(`${r}-${row}`)));
       res.jackpot && res.grid.forEach((col, r) => col.forEach((s, row) => s === 'jackpot' && posSet.add(`${r}-${row}`)));
@@ -228,31 +321,19 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
       if (finalPP > 0) {
         setShowWinToast(true);
       }
-      const eligibleDoubleUp = finalPP >= 10;
-      if (finalPP > 0) {
-        if (eligibleDoubleUp) {
-          doubleUpResolvedRef.current = false;
-          actions.setDoubleUpPending(finalPP);
-          // Lock further spins while the win animation finishes and the Risk Wheel is pending.
-          setFeatureRevealPending(true);
-          setTimeout(() => { setShowDoubleUp(true); setFeatureRevealPending(false); }, featureRevealDelay);
-        } else {
-          actions.addPP(finalPP);
-        }
-      }
-      const usedBonusSpin = freeSpinsLeft > 0;
-      actions.recordSpin(!usedBonusSpin);
-      if (usedBonusSpin) {
-        setFreeSpinsLeft((n) => n - 1);
+      const eligibleDoubleUp = res.pendingRiskStake !== null && res.pendingRiskStake >= 10;
+      if (eligibleDoubleUp) {
+        doubleUpResolvedRef.current = false;
+        // The pending stake is already persisted by the server.
+        setFeatureRevealPending(true);
+        setTimeout(() => { setShowDoubleUp(true); setFeatureRevealPending(false); }, featureRevealDelay);
       }
       if (res.freeSpinsAwarded > 0) {
-        setFreeSpinsLeft((n) => n + res.freeSpinsAwarded);
         setScatterRespinPending(true);
         toast('success', `${res.freeSpinsAwarded} Toxic Twists!`, 'Contamination scatter triggered ☢️');
       }
       if (res.jackpot) {
         setShowJackpot({ type: res.jackpot.type, amount: res.jackpot.amount });
-        actions.recordJackpot();
         setTimeout(() => setShowJackpot(null), 3000);
       }
       const winSymbols = res.wins.length > 0
@@ -271,38 +352,79 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
     }
   }, [spinning, featureLocked, state.spinsRemaining, freeSpinsLeft, stickyWildPositions, actions, toast, turbo]);
 
-  const handleWheelResult = useCallback((result: WheelResult) => {
+  const handleWheelPrepare = useCallback(async () => {
+    // Reuse the same ID after a network timeout so a prepared server result can be recovered.
+    const requestId = wheelRequestIdRef.current ?? crypto.randomUUID();
+    wheelRequestIdRef.current = requestId;
+    const { data, error } = await supabase.functions.invoke('reactor-reels-wheel', {
+      body: { action: 'prepare', requestId },
+    });
+    if (error) {
+      toast('error', 'RISK WHEEL UNAVAILABLE', 'Your pending stake has not been changed. Try again.');
+      throw error;
+    }
+    if (!data || typeof data.outcome !== 'string' || !['double', 'half', 'lose', 'safe'].includes(data.outcome)) {
+      throw new Error('The server returned an invalid Risk Wheel result.');
+    }
+    return { requestId, outcome: data.outcome as 'double' | 'half' | 'lose' | 'safe' };
+  }, [toast]);
+
+  const handleWheelResult = useCallback(async () => {
     if (doubleUpResolvedRef.current) return;
+    const requestId = wheelRequestIdRef.current;
+    if (!requestId) {
+      toast('error', 'RISK WHEEL SESSION MISSING', 'Please refresh before claiming this result.');
+      return;
+    }
     doubleUpResolvedRef.current = true;
+    const { data, error } = await supabase.functions.invoke('reactor-reels-wheel', {
+      body: { action: 'claim', requestId },
+    });
+    if (error || !data) {
+      doubleUpResolvedRef.current = false;
+      toast('error', 'REWARD NOT SETTLED', 'Your result is still pending. Keep this page open and try again.');
+      return;
+    }
+    wheelRequestIdRef.current = null;
+    setRestoredWheelResult(null);
     setShowDoubleUp(false);
-    actions.useDoubleUp();
-    if (result.outcome === 'double') {
-      actions.addPP(result.amount);
-      toast('success', '☢️ DOUBLED!', `+${formatPP(result.amount)} Puke Points (x2 stake)`);
-      setSpinHistory((prev) => [{ kind: 'double', pp: result.amount }, ...prev].slice(0, MAX_HISTORY));
-    }
-    else if (result.outcome === 'safe') {
-      actions.addPP(result.amount);
-      toast('success', '🛡️ SECURED', `+${formatPP(result.amount)} Puke Points (x1 stake)`);
-      setSpinHistory((prev) => [{ kind: 'safe', pp: result.amount }, ...prev].slice(0, MAX_HISTORY));
-    }
-    else if (result.outcome === 'half') {
-      actions.addPP(result.amount);
-      toast('info', '⚠️ HALVED', `+${formatPP(result.amount)} Puke Points (0.5× stake)`);
-      setSpinHistory((prev) => [{ kind: 'half', pp: result.amount }, ...prev].slice(0, MAX_HISTORY));
-    }
-    else if (result.outcome === 'lose') {
+    actions.syncReactorWheelSettlement({
+      lockedPotPP: Number(data.lockedPotPP),
+      totalEarnedPP: Number(data.totalEarnedPP),
+      ppEarnedToday: Number(data.ppEarnedToday),
+    });
+    const amount = Number(data.amount ?? 0);
+    if (data.outcome === 'double') {
+      toast('success', '☢️ DOUBLED!', `+${formatPP(amount)} Puke Points (x2 stake)`);
+      setSpinHistory((prev) => [{ kind: 'double', pp: amount }, ...prev].slice(0, MAX_HISTORY));
+    } else if (data.outcome === 'safe') {
+      toast('success', '🛡️ SECURED', `+${formatPP(amount)} Puke Points (x1 stake)`);
+      setSpinHistory((prev) => [{ kind: 'safe', pp: amount }, ...prev].slice(0, MAX_HISTORY));
+    } else if (data.outcome === 'half') {
+      toast('info', '⚠️ HALVED', `+${formatPP(amount)} Puke Points (0.5× stake)`);
+      setSpinHistory((prev) => [{ kind: 'half', pp: amount }, ...prev].slice(0, MAX_HISTORY));
+    } else if (data.outcome === 'lose') {
       setWinPP(0);
       toast('error', '☠️ SPILLED!', 'Stake lost — nothing returned');
       setSpinHistory((prev) => [{ kind: 'lose', pp: 0 }, ...prev].slice(0, MAX_HISTORY));
     }
   }, [actions, toast]);
 
-  const handleForfeit = useCallback(() => {
+  const handleForfeit = useCallback(async () => {
     if (doubleUpResolvedRef.current) return;
     doubleUpResolvedRef.current = true;
+    const { data, error } = await supabase.functions.invoke('reactor-reels-wheel', {
+      body: { action: 'forfeit' },
+    });
+    if (error || data?.forfeited !== true) {
+      doubleUpResolvedRef.current = false;
+      toast('error', 'FORFEIT NOT COMPLETED', 'Your Risk Wheel stake is still pending. Try again.');
+      return;
+    }
+    wheelRequestIdRef.current = null;
+    setRestoredWheelResult(null);
     setShowDoubleUp(false);
-    actions.useDoubleUp();
+    actions.syncReactorWheelSettlement(null);
     toast('info', '☣️ FORFEITED', 'Stake lost — nothing returned');
     setSpinHistory((prev) => [{ kind: 'forfeit', pp: 0 }, ...prev].slice(0, MAX_HISTORY));
   }, [actions, toast]);
@@ -635,9 +757,11 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         {showDoubleUp && state.doubleUpPending && (
           <SpinWheelModal
             stake={state.doubleUpPending}
+            onPrepareSpin={handleWheelPrepare}
+            restoredResult={restoredWheelResult}
             onWatchAd={(completeClaim) => setAdModal({ title: 'Absorb Radiation', subtitle: 'Watch the five-second simulated rewarded ad to claim your Risk Wheel reward', reward: 'Claim Puke Points', onComplete: completeClaim })}
             onClaim={handleWheelResult}
-            onLose={() => { setShowDoubleUp(false); handleWheelResult({ outcome: 'lose', amount: 0 }); }}
+            onLose={handleWheelResult}
             onForfeit={handleForfeit}
           />
         )}

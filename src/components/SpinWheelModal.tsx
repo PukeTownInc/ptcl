@@ -7,30 +7,24 @@ export interface WheelResult {
   amount: number;
 }
 // ✅ MATCHES YOUR IMAGE — Top=DOUBLE → Clockwise: HALF → LOSE → SAFE
-// WEIGHTS: Double 25% • Half 30% • Lose 40% • Safe 20%
+// Server outcome weights: Double 25% • Half 30% • Lose 40% • Safe 5%
 const SEGMENTS = [
   { id: 'double' as const, label: 'DOUBLE',  multiplier: 2,   weight: 25, startAngle: 0,   endAngle: 90 },
   { id: 'half'   as const, label: 'HALF',    multiplier: 0.5, weight: 30, startAngle: 90,  endAngle: 180 },
   { id: 'lose'   as const, label: 'LOSE',    multiplier: 0,   weight: 40, startAngle: 180, endAngle: 270 },
-  { id: 'safe'   as const, label: 'SAFE',    multiplier: 1,   weight: 20, startAngle: 270, endAngle: 360 },
+  { id: 'safe'   as const, label: 'SAFE',    multiplier: 1,   weight: 5, startAngle: 270, endAngle: 360 },
 ];
-function pickSegmentIndex(): number {
-  let r = Math.random() * 100;
-  for (let i = 0; i < SEGMENTS.length; i++) {
-    r -= SEGMENTS[i].weight;
-    if (r <= 0) return i;
-  }
-  return 0;
-}
 interface Props {
   stake: number;
-  onClaim: (result: WheelResult) => void;
+  onPrepareSpin: () => Promise<{ requestId: string; outcome: WheelOutcome }>;
+  restoredResult?: { requestId: string; outcome: WheelOutcome } | null;
+  onClaim: () => void;
   onLose: () => void;
   onForfeit: () => void;
   onWatchAd: (onComplete: () => void) => void; // Runs the claim only after the rewarded-ad flow completes
 }
 type Phase = 'idle' | 'spinning' | 'result';
-export function SpinWheelModal({ stake, onClaim, onLose, onForfeit, onWatchAd }: Props) {
+export function SpinWheelModal({ stake, onClaim, onLose, onForfeit, onWatchAd, onPrepareSpin, restoredResult }: Props) {
   const safeStake = Math.max(0, stake);
   const [rotation, setRotation] = useState(0);
   const [phase, setPhase] = useState<Phase>('idle');
@@ -39,31 +33,44 @@ export function SpinWheelModal({ stake, onClaim, onLose, onForfeit, onWatchAd }:
   useEffect(() => {
     return () => { if (spinTimer.current) clearTimeout(spinTimer.current); };
   }, []);
-  const handleSpin = useCallback(() => {
+
+  useEffect(() => {
+    if (!restoredResult) return;
+    const index = SEGMENTS.findIndex((segment) => segment.id === restoredResult.outcome);
+    if (index >= 0) {
+      setLandedIndex(index);
+      setPhase('result');
+    }
+  }, [restoredResult?.requestId, restoredResult?.outcome]);
+  const handleSpin = useCallback(async () => {
     if (phase !== 'idle') return;
     setPhase('spinning');
     setLandedIndex(null);
-    const targetIndex = pickSegmentIndex();
-    const targetSeg = SEGMENTS[targetIndex];
-    
-    // ✅ FIXED: Spin COUNTER-CLOCKWISE so the CORRECT segment lands at the pointer
-    const targetTop = targetSeg.startAngle;
-    const fullSpins = 5 + Math.floor(Math.random() * 3);
-    const totalRotation = rotation - (fullSpins * 360 + targetTop);
-    
-    setRotation(totalRotation);
-    spinTimer.current = setTimeout(() => {
-      setLandedIndex(targetIndex);
-      setPhase('result');
-    }, 3800);
-  }, [phase, rotation]);
+    try {
+      const prepared = await onPrepareSpin();
+      const targetIndex = SEGMENTS.findIndex((segment) => segment.id === prepared.outcome);
+      if (targetIndex < 0) throw new Error('Unknown server Risk Wheel outcome');
+      const targetSeg = SEGMENTS[targetIndex];
+
+      // The server chooses the result; this rotation is presentation only.
+      const targetTop = targetSeg.startAngle;
+      const fullSpins = 5 + Math.floor(Math.random() * 3);
+      const totalRotation = rotation - (fullSpins * 360 + targetTop);
+      setRotation(totalRotation);
+      spinTimer.current = setTimeout(() => {
+        setLandedIndex(targetIndex);
+        setPhase('result');
+      }, 3800);
+    } catch (error) {
+      console.error('Risk Wheel preparation failed:', error);
+      setPhase('idle');
+    }
+  }, [phase, rotation, onPrepareSpin]);
   const handleClaim = useCallback(() => {
     if (landedIndex === null || phase !== 'result') return;
-    const seg = SEGMENTS[landedIndex];
-    const amount = safeStake * seg.multiplier;
     // Do not settle the reward until the ad flow calls its completion callback.
-    onWatchAd(() => onClaim({ outcome: seg.id, amount }));
-  }, [landedIndex, phase, safeStake, onWatchAd, onClaim]);
+    onWatchAd(() => onClaim());
+  }, [landedIndex, phase, onWatchAd, onClaim]);
   const handleClose = useCallback(() => {
     if (phase === 'spinning') return;
     if (landedIndex === null) {

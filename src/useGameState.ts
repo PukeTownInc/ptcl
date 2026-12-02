@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { GameState, MissionState, WithdrawalRecord, CacheBoxTier } from './types';
+import type { GameState, MissionState, WithdrawalRecord, CacheBoxTier, SpinResult } from './types';
 import {
   ALL_MISSIONS_BONUS,
   CACHE_BOXES,
@@ -501,6 +501,62 @@ export function useGameState(userId: string | null) {
     updateState((prev) => ({ ...prev, doubleUpPending: pp }));
   }, [updateState]);
 
+  const syncReactorSpinSettlement = useCallback((settlement: {
+    spinsRemaining: number;
+    lockedPotPP: number;
+    xp: number;
+    payoutPP: number;
+    pendingRiskStake: number | null;
+    jackpot: SpinResult['jackpot'];
+  }) => {
+    updateState((prev) => ({
+      ...prev,
+      spinsRemaining: settlement.spinsRemaining,
+      lockedPotPP: settlement.lockedPotPP,
+      xp: settlement.xp,
+      totalEarnedPP: prev.totalEarnedPP + settlement.payoutPP,
+      ppEarnedToday: prev.ppEarnedToday + settlement.payoutPP,
+      doubleUpPending: settlement.pendingRiskStake,
+      spinsToday: prev.spinsToday + 1,
+      totalSpins: prev.totalSpins + 1,
+      dailyXpFree: prev.dailyXpFree + 1,
+      missions: { ...prev.missions, spins: prev.missions.spins + 1 },
+      jackpotWins: prev.jackpotWins + (settlement.jackpot ? 1 : 0),
+    }));
+  }, [updateState]);
+
+  const hydrateReactorReelsState = useCallback((snapshot: {
+    spinsRemaining: number;
+    lockedPotPP: number;
+    xp: number;
+    pendingRiskStake: number | null;
+  }) => {
+    updateState((prev) => ({
+      ...prev,
+      spinsRemaining: snapshot.spinsRemaining,
+      lockedPotPP: snapshot.lockedPotPP,
+      xp: snapshot.xp,
+      doubleUpPending: snapshot.pendingRiskStake,
+    }));
+  }, [updateState]);
+
+  const syncReactorWheelSettlement = useCallback((snapshot: {
+    lockedPotPP: number;
+    totalEarnedPP: number;
+    ppEarnedToday: number;
+  } | null) => {
+    updateState((prev) => ({
+      ...prev,
+      ...(snapshot ? {
+        lockedPotPP: snapshot.lockedPotPP,
+        totalEarnedPP: snapshot.totalEarnedPP,
+        ppEarnedToday: snapshot.ppEarnedToday,
+      } : {}),
+      doubleUpPending: null,
+      missions: { ...prev.missions, wheelSpins: prev.missions.wheelSpins + 1 },
+    }));
+  }, [updateState]);
+
   const setExtraLuckyPending = useCallback(() => {
     updateState((prev) => ({ ...prev, extraLuckyPending: true }));
   }, [updateState]);
@@ -626,7 +682,7 @@ export function useGameState(userId: string | null) {
     recordSpin, addSpins, watchAd, claimDailyBonusSpins, claimDailyBoost,
     claimRoadmapDailyGift, loginCheck, setFaucetpayEmail, adjustWithdrawablePP, recordWithdrawal,
     activateXPBoost, activateHotStreak, activatePotAccel, useDoubleUp,
-    useExtraLucky, openMysteryPack, setDoubleUpPending, setExtraLuckyPending,
+    useExtraLucky, openMysteryPack, setDoubleUpPending, syncReactorSpinSettlement, hydrateReactorReelsState, syncReactorWheelSettlement, setExtraLuckyPending,
     claimMissionReward, claimAllMissionsBonus, claimAllMissionsAdBonus,
     claimStreakRewardViaAd, recordReferral, recordJackpot, claimLeaderboardPrize,
     resetLeaderboardClaims, resetAll,
@@ -638,7 +694,7 @@ export function useGameState(userId: string | null) {
     recordSpin, addSpins, watchAd, claimDailyBonusSpins, claimDailyBoost,
     claimRoadmapDailyGift, loginCheck, setFaucetpayEmail, adjustWithdrawablePP, recordWithdrawal,
     activateXPBoost, activateHotStreak, activatePotAccel, useDoubleUp,
-    useExtraLucky, openMysteryPack, setDoubleUpPending, setExtraLuckyPending,
+    useExtraLucky, openMysteryPack, setDoubleUpPending, syncReactorSpinSettlement, hydrateReactorReelsState, syncReactorWheelSettlement, setExtraLuckyPending,
     claimMissionReward, claimAllMissionsBonus, claimAllMissionsAdBonus,
     claimStreakRewardViaAd, recordReferral, recordJackpot, claimLeaderboardPrize,
     resetLeaderboardClaims, resetAll,
