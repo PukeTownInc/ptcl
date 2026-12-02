@@ -27,7 +27,7 @@ interface Props {
   onClaim: (result: WheelResult) => void;
   onLose: () => void;
   onForfeit: () => void;
-  onWatchAd: () => void; // ✅ ADDED — triggers ad gate
+  onWatchAd: (onComplete: () => void) => void; // Runs the claim only after the rewarded-ad flow completes
 }
 type Phase = 'idle' | 'spinning' | 'result';
 export function SpinWheelModal({ stake, onClaim, onLose, onForfeit, onWatchAd }: Props) {
@@ -61,8 +61,8 @@ export function SpinWheelModal({ stake, onClaim, onLose, onForfeit, onWatchAd }:
     if (landedIndex === null || phase !== 'result') return;
     const seg = SEGMENTS[landedIndex];
     const amount = safeStake * seg.multiplier;
-    onWatchAd(); // ✅ Show ad FIRST
-    onClaim({ outcome: seg.id, amount }); // ✅ Then pay
+    // Do not settle the reward until the ad flow calls its completion callback.
+    onWatchAd(() => onClaim({ outcome: seg.id, amount }));
   }, [landedIndex, phase, safeStake, onWatchAd, onClaim]);
   const handleClose = useCallback(() => {
     if (phase === 'spinning') return;
