@@ -51,7 +51,7 @@ export function AdModal({ open, onClose, onComplete, title, subtitle, reward, du
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
+    <div className="fixed inset-0 z-[1400] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
       <div className="grunge-panel neon-border-yellow w-full max-w-sm overflow-hidden animate-slide-up">
         <div className="flex items-center justify-between px-4 py-3 bg-radioactive-500/10 border-b border-radioactive-600/30">
           <div className="flex items-center gap-2">
