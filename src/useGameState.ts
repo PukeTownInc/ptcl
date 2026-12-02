@@ -723,7 +723,7 @@ export function useGameState(userId: string | null) {
   }), [
     state, cloudLoading, cloudLoadError, cloudSaveError,
     addXP, addPP, isPotFull, unlockPot,
-    recordSpin, addSpins, claimSpinReward, watchAd, claimDailyBonusSpins, claimDailyBoost,
+    recordSpin, claimSpinReward, bankRadiationSweep, watchAd, claimDailyBonusSpins, claimDailyBoost,
     claimRoadmapDailyGift, loginCheck, setFaucetpayEmail, adjustWithdrawablePP, recordWithdrawal,
     activateXPBoost, activateHotStreak, activatePotAccel, useDoubleUp,
     useExtraLucky, syncReactorSpinReward, setDoubleUpPending, syncReactorSpinSettlement, hydrateReactorReelsState, syncReactorWheelSettlement, setExtraLuckyPending,
