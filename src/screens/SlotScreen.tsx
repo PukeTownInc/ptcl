@@ -61,6 +61,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   const [adModal, setAdModal] = useState<null | { title: string; subtitle?: string; reward: string; onComplete: () => void }>(null);
   const [freeSpinsLeft, setFreeSpinsLeft] = useState(0);
   const mysteryRewardRequestIdRef = useRef<string | null>(null);
+  const sweepBankRequestIdRef = useRef<string | null>(null);
   const [stickyWildPositions, setStickyWildPositions] = useState<[number, number][]>([]);
   const [hazardRevealPositions, setHazardRevealPositions] = useState<[number, number][]>([]);
   const [scatterRespinPending, setScatterRespinPending] = useState(false);
@@ -523,11 +524,17 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
     doSpin();
   };
 
-  const handleRadiationSweepBank = (rewards: { pp: number; spins: number; xp: number }) => {
-    if (rewards.pp > 0) actions.addPP(rewards.pp);
-    if (rewards.spins > 0) actions.addSpins(rewards.spins);
-    if (rewards.xp > 0) actions.addXP(rewards.xp, false);
-    toast('success', 'RADIATION SWEEP LOOT BANKED', `+${rewards.pp} PP · +${rewards.spins} spins · +${rewards.xp} XP`);
+  const handleRadiationSweepBank = async (rewards: { pp: number; spins: number; xp: number }) => {
+    const requestId = sweepBankRequestIdRef.current ?? crypto.randomUUID();
+    sweepBankRequestIdRef.current = requestId;
+    try {
+      const banked = await actions.bankRadiationSweep(rewards, requestId);
+      sweepBankRequestIdRef.current = null;
+      toast('success', 'RADIATION SWEEP LOOT BANKED', `+${banked.pp} PP · +${banked.spins} spins · +${banked.xp} XP`);
+    } catch (error) {
+      console.error('Radiation Sweep reward banking failed:', error);
+      toast('error', 'LOOT NOT BANKED', error instanceof Error ? error.message : 'Your loot could not be saved. Try again.');
+    }
   };
 
   return (

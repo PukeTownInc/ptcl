@@ -80,9 +80,15 @@ export function MissionsScreen({ state, actions }: Props) {
       title: `☢️ Daily Contamination — Dose ${nextDay}/7`,
       subtitle: 'Absorb radiation to receive your supply',
       reward: `+${streakReward.spins} Twists + ${streakReward.xp} Exposure${streakReward.ppBoost ? ' + ×1.2 Goops for 24h' : ''}`,
-      onComplete: () => {
-        actions.claimStreakRewardViaAd(streakReward);
-        toast('success', `Dose ${nextDay} Absorbed!`, `+${streakReward.spins} Twists + ${streakReward.xp} Exposure${streakReward.ppBoost ? ' + ×1.2 Goops' : ''}`);
+      onComplete: async () => {
+        try {
+          await actions.claimSpinReward('streak');
+          actions.claimStreakRewardViaAd(streakReward);
+          toast('success', `Dose ${nextDay} Absorbed!`, `+${streakReward.spins} Twists + ${streakReward.xp} Exposure${streakReward.ppBoost ? ' + ×1.2 Goops' : ''}`);
+        } catch (error) {
+          console.error('Daily streak reward failed:', error);
+          toast('error', 'REWARD NOT CLAIMED', error instanceof Error ? error.message : 'Try again shortly.');
+        }
       },
     });
   };
@@ -122,27 +128,36 @@ export function MissionsScreen({ state, actions }: Props) {
       title: '☢️ Radiation Bonus',
       subtitle: 'Absorb broadcast for extra contamination',
       reward: `+${mission.adXp} Exposure + ${mission.adSpins} Twists`,
-      onComplete: () => {
-        const accepted = actions.claimMissionReward(adClaimId, true);
-        if (!accepted) return;
-        actions.addXP(mission.adXp, true, true);
-        actions.addSpins(mission.adSpins);
-        actions.watchAd();
-        toast('success', 'Radiation Absorbed!', `+${mission.adXp} Exposure + ${mission.adSpins} Twists`);
+      onComplete: async () => {
+        try {
+          await actions.claimSpinReward(`mission_ad:${id}`);
+          const accepted = actions.claimMissionReward(adClaimId, true);
+          if (!accepted) return;
+          actions.addXP(mission.adXp, true, true);
+          actions.watchAd();
+          toast('success', 'Radiation Absorbed!', `+${mission.adXp} Exposure + ${mission.adSpins} Twists`);
+        } catch (error) {
+          console.error('Mission advert reward failed:', error);
+          toast('error', 'REWARD NOT CLAIMED', error instanceof Error ? error.message : 'Try again shortly.');
+        }
       },
     });
   };
-  const handleAllBase = () => {
+  const handleAllBase = async () => {
     if (state.allMissionsBonusClaimed) return;
     if (!allComplete) {
       toast('error', 'Incomplete Exposure', 'Contaminate every target first');
       return;
     }
-    const accepted = actions.claimAllMissionsBonus();
-    if (!accepted) return;
-    actions.addXP(ALL_MISSIONS_BONUS.baseXp, false, true);
-    if (ALL_MISSIONS_BONUS.baseSpins) actions.addSpins(ALL_MISSIONS_BONUS.baseSpins);
-    toast('success', '☢️ FULL CONTAMINATION!', `+${ALL_MISSIONS_BONUS.baseXp} Exposure Bonus`);
+    try {
+      const accepted = await actions.claimAllMissionsBonus();
+      if (!accepted) return;
+      actions.addXP(ALL_MISSIONS_BONUS.baseXp, false, true);
+      toast('success', '☢️ FULL CONTAMINATION!', `+${ALL_MISSIONS_BONUS.baseXp} Exposure Bonus`);
+    } catch (error) {
+      console.error('All-missions base reward failed:', error);
+      toast('error', 'BONUS NOT CLAIMED', error instanceof Error ? error.message : 'Try again shortly.');
+    }
   };
   const handleAllAdBonus = () => {
     if (state.allMissionsAdBonusClaimed) return;
@@ -154,13 +169,18 @@ export function MissionsScreen({ state, actions }: Props) {
       title: '☢️ MAXIMUM DOSE BONUS',
       subtitle: 'Absorb final broadcast for ultimate contamination',
       reward: `+${ALL_MISSIONS_BONUS.adXp} Exposure + ${ALL_MISSIONS_BONUS.adSpins} Twists`,
-      onComplete: () => {
-        const accepted = actions.claimAllMissionsAdBonus();
-        if (!accepted) return;
-        actions.addXP(ALL_MISSIONS_BONUS.adXp, true, true);
-        if (ALL_MISSIONS_BONUS.adSpins) actions.addSpins(ALL_MISSIONS_BONUS.adSpins);
-        actions.watchAd();
-        toast('success', '☢️ CRITICAL EXPOSURE!', `+${ALL_MISSIONS_BONUS.adXp} Exposure + ${ALL_MISSIONS_BONUS.adSpins} Twists`);
+      onComplete: async () => {
+        try {
+          await actions.claimSpinReward('all_missions_ad');
+          const accepted = actions.claimAllMissionsAdBonus();
+          if (!accepted) return;
+          actions.addXP(ALL_MISSIONS_BONUS.adXp, true, true);
+          actions.watchAd();
+          toast('success', '☢️ CRITICAL EXPOSURE!', `+${ALL_MISSIONS_BONUS.adXp} Exposure + ${ALL_MISSIONS_BONUS.adSpins} Twists`);
+        } catch (error) {
+          console.error('All-missions advert reward failed:', error);
+          toast('error', 'REWARD NOT CLAIMED', error instanceof Error ? error.message : 'Try again shortly.');
+        }
       },
     });
   };

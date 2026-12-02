@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Lock, Zap, Coins, Flame, X, Tv } from 'lucide-react';
-import type { CacheBoxTier, GameState, GameActions } from '../types';
+import type { CacheBoxTier, CacheBoxReward, GameState, GameActions } from '../types';
 import { CACHE_BOXES, JACKPOT_FRAGMENTS_TO_UNLOCK, CACHE_ASSET_PATH } from '../constants';
 import { AdModal } from '../components/AdModal';
 import { useToast } from '../components/Toast';
@@ -12,6 +12,7 @@ interface Props {
 export function ContagionCacheScreen({ state, actions, onBack }: Props) {
   const toast = useToast();
   const [opening, setOpening] = useState<CacheBoxTier | null>(null);
+  const cacheRequestIdRef = useRef<{ id: string; tier: CacheBoxTier; viaAd: boolean } | null>(null);
   const [adModalData, setAdModalData] = useState<{
     title: string;
     subtitle?: string;
@@ -20,39 +21,40 @@ export function ContagionCacheScreen({ state, actions, onBack }: Props) {
   const [result, setResult] = useState<{
     tier: CacheBoxTier;
     label: string;
-    reward: ReturnType<typeof actions.openCacheBox>['reward'];
+    reward: CacheBoxReward;
   } | null>(null);
-  const doOpenBox = (tier: CacheBoxTier, viaAd: boolean) => {
+  const doOpenBox = async (tier: CacheBoxTier, viaAd: boolean) => {
     if (opening) return;
     setOpening(tier);
-    
-    const { ok, reward } = actions.openCacheBox(tier, viaAd);
-    
-    if (!ok) {
+    const pendingRequest = cacheRequestIdRef.current;
+    const requestId = pendingRequest && pendingRequest.tier === tier && pendingRequest.viaAd === viaAd
+      ? pendingRequest.id
+      : crypto.randomUUID();
+    cacheRequestIdRef.current = { id: requestId, tier, viaAd };
+    try {
+      const { ok, reward } = await actions.openCacheBox(tier, viaAd, requestId);
+      if (!ok) throw new Error('Cache could not be opened.');
+      const box = CACHE_BOXES[tier];
+      setResult({ tier, label: box.label, reward });
+      cacheRequestIdRef.current = null;
+      setTimeout(() => setOpening(null), 500);
+    } catch (error) {
+      console.error('Contagion Cache claim failed:', error);
       setOpening(null);
-      if (toast) toast.show('Claim failed — try again later', 'error');
-      return;
+      if (toast) toast.show(error instanceof Error ? error.message : 'Cache claim failed — try again later', 'error');
     }
-    
-    const box = CACHE_BOXES[tier];
-    setResult({ tier, label: box.label, reward });
-    
-    setTimeout(() => {
-      setOpening(null);
-    }, 500);
   };
   const handleFreeClaim = (tier: CacheBoxTier) => {
-    doOpenBox(tier, false);
+    void doOpenBox(tier, false);
   };
   const handleAdClaim = (tier: CacheBoxTier) => {
     if (opening || adModalData) return;
-    
     setAdModalData({
       title: 'Watch Ad to Open Box',
       subtitle: 'Watch a short video to unlock your Contagion Cache',
-      onComplete: () => {
+      onComplete: async () => {
         setAdModalData(null);
-        doOpenBox(tier, true);
+        await doOpenBox(tier, true);
       },
     });
   };

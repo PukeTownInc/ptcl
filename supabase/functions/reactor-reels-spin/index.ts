@@ -182,6 +182,8 @@ Deno.serve(async (req: Request) => {
     const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
 
     if (body?.action === "get_state") {
+      const { error: resetError } = await admin.rpc("ensure_reactor_reels_daily_reset", { p_user_id: user.id });
+      if (resetError) throw resetError;
       const [{ data: profile, error: profileError }, { data: reelState, error: stateError }] = await Promise.all([
         admin.from("user_profiles").select("data").eq("id", user.id).single(),
         admin.from("reactor_reels_state").select("free_spins_remaining,sticky_wild_positions,pending_risk_stake,pending_risk_outcome,pending_risk_request_id").eq("user_id", user.id).maybeSingle(),
@@ -203,6 +205,8 @@ Deno.serve(async (req: Request) => {
     }
 
     if (body?.action === "claim_daily_bonus") {
+      const { error: resetError } = await admin.rpc("ensure_reactor_reels_daily_reset", { p_user_id: user.id });
+      if (resetError) throw resetError;
       const { data: reward, error: rewardError } = await admin.rpc("claim_reactor_reels_daily_spins", {
         p_user_id: user.id,
       });
@@ -214,6 +218,8 @@ Deno.serve(async (req: Request) => {
     }
 
     if (body?.action === "claim_mystery_spins") {
+      const { error: resetError } = await admin.rpc("ensure_reactor_reels_daily_reset", { p_user_id: user.id });
+      if (resetError) throw resetError;
       const requestId = String(body?.requestId ?? "");
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
         return json({ error: "A valid reward requestId is required" }, 400);
@@ -226,10 +232,91 @@ Deno.serve(async (req: Request) => {
       return json(reward);
     }
 
+    if (body?.action === "claim_spin_reward") {
+      const { error: resetError } = await admin.rpc("ensure_reactor_reels_daily_reset", { p_user_id: user.id });
+      if (resetError) throw resetError;
+      const rewardKey = String(body?.rewardKey ?? "");
+      const { data: reward, error: rewardError } = await admin.rpc("claim_reactor_reels_spin_reward", {
+        p_user_id: user.id,
+        p_reward_key: rewardKey,
+      });
+      if (rewardError) return json({ error: rewardError.message }, 400);
+      return json(reward);
+    }
+
+    if (body?.action === "claim_all_missions_base") {
+      const { data: claim, error: claimError } = await admin.rpc("claim_reactor_reels_all_missions_base", {
+        p_user_id: user.id,
+      });
+      if (claimError) return json({ error: claimError.message }, 400);
+      return json(claim);
+    }
+
+    if (body?.action === "open_cache_box") {
+      const requestId = String(body?.requestId ?? "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+        return json({ error: "A valid cache requestId is required" }, 400);
+      }
+      const tier = String(body?.tier ?? "");
+      const viaAd = body?.viaAd === true;
+      const { data: cache, error: cacheError } = await admin.rpc("claim_reactor_reels_cache_box", {
+        p_user_id: user.id,
+        p_request_id: requestId,
+        p_tier: tier,
+        p_via_ad: viaAd,
+      });
+      if (cacheError) return json({ error: cacheError.message }, 400);
+      return json(cache);
+    }
+
+    if (body?.action === "bank_radiation_sweep") {
+      const requestId = String(body?.requestId ?? "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+        return json({ error: "A valid Radiation Sweep requestId is required" }, 400);
+      }
+      const { data: banked, error: bankError } = await admin.rpc("bank_reactor_reels_sweep_rewards", {
+        p_user_id: user.id,
+        p_request_id: requestId,
+        p_pp: Number(body?.pp),
+        p_spins: Number(body?.spins),
+        p_xp: Number(body?.xp),
+      });
+      if (bankError) return json({ error: bankError.message }, 400);
+      return json(banked);
+    }
+
+    if (body?.action === "play_plinko") {
+      const requestId = String(body?.requestId ?? "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+        return json({ error: "A valid Plinko requestId is required" }, 400);
+      }
+      const { data: result, error: resultError } = await admin.rpc("settle_reactor_reels_plinko", {
+        p_user_id: user.id,
+        p_request_id: requestId,
+      });
+      if (resultError) return json({ error: resultError.message }, 400);
+      return json(result);
+    }
+
+    if (body?.action === "unlock_vault") {
+      const requestId = String(body?.requestId ?? "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+        return json({ error: "A valid vault unlock requestId is required" }, 400);
+      }
+      const { data: result, error: resultError } = await admin.rpc("unlock_reactor_reels_vault", {
+        p_user_id: user.id,
+        p_request_id: requestId,
+      });
+      if (resultError) return json({ error: resultError.message }, 400);
+      return json(result);
+    }
+
     const requestId = String(body?.requestId ?? "");
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
       return json({ error: "A valid requestId is required" }, 400);
     }
+    const { error: resetError } = await admin.rpc("ensure_reactor_reels_daily_reset", { p_user_id: user.id });
+    if (resetError) throw resetError;
 
     const [{ data: profile, error: profileError }, { data: reelState, error: stateError }] = await Promise.all([
       admin.from("user_profiles").select("data").eq("id", user.id).single(),
