@@ -389,12 +389,6 @@ export function useGameState(userId: string | null) {
     });
     if (error) throw error;
     const reward = data?.reward as CacheBoxReward | undefined;
-    const values = [
-      data?.spinsRemaining, data?.lockedPotPP, data?.xp,
-      data?.jackpotFragments, data?.totalEarnedPP, data?.ppEarnedToday,
-      data?.dailyXpFree, data?.lastFreeCacheClaimDate,
-      data?.blueCacheAdClaims, data?.purpleCacheAdClaimedDate,
-    ];
     if (!reward || !Number.isInteger(Number(data?.spinsRemaining))
       || !Number.isFinite(Number(data?.lockedPotPP))
       || !Number.isFinite(Number(data?.xp))
