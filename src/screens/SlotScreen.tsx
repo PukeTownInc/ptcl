@@ -100,6 +100,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
           spinsRemaining: number;
           lockedPotPP: number;
           xp: number;
+          freeSpinsClaimed?: boolean;
           pendingRiskStake: number | null;
           pendingRiskOutcome: WheelOutcome | null;
           pendingRiskRequestId: string | null;
@@ -114,6 +115,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
           lockedPotPP: snapshot.lockedPotPP,
           xp: snapshot.xp,
           pendingRiskStake: snapshot.pendingRiskStake,
+          freeSpinsClaimed: snapshot.freeSpinsClaimed,
         });
         setFreeSpinsLeft(snapshot.freeSpinsRemaining);
         setStickyWildPositions(snapshot.stickyWildPositions ?? []);
