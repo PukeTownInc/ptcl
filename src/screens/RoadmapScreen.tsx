@@ -158,10 +158,15 @@ export function RoadmapScreen({ onNavigate, actions }: Props) {
       setLocalClaimed(false);
       return;
     }
-    // Give rewards
-    actions.addXP(10, false, true);
-    actions.addSpins(3);
-    toast.show('🎉 Thanks! +10 Exposure • +3 Twists added!');
+    // Award spins from the server before confirming the gift.
+    actions.claimSpinReward('roadmap_daily_gift').then(() => {
+      actions.addXP(10, false, true);
+      toast.show('🎉 Thanks! +10 Exposure • +3 Twists added!');
+    }).catch((error) => {
+      console.error('Roadmap daily gift spin reward failed:', error);
+      setLocalClaimed(false);
+      toast.show('Daily gift reward could not be claimed. Please try again.', 'error');
+    });
   };
   return (
     <div className="p-4 space-y-4 max-w-2xl mx-auto pb-8">
