@@ -635,7 +635,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         {showDoubleUp && state.doubleUpPending && (
           <SpinWheelModal
             stake={state.doubleUpPending}
-            onWatchAd={() => setAdModal({ title: 'Absorb Radiation', subtitle: 'Watch ad to claim your Risk Wheel reward', reward: 'Claim Puke Points', onComplete: () => setAdModal(null) })}
+            onWatchAd={(completeClaim) => setAdModal({ title: 'Absorb Radiation', subtitle: 'Watch the five-second simulated rewarded ad to claim your Risk Wheel reward', reward: 'Claim Puke Points', onComplete: completeClaim })}
             onClaim={handleWheelResult}
             onLose={() => { setShowDoubleUp(false); handleWheelResult({ outcome: 'lose', amount: 0 }); }}
             onForfeit={handleForfeit}
