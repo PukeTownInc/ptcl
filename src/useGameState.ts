@@ -8,7 +8,6 @@ import {
   FREE_SPINS_DAILY_BONUS,
   MIN_UNLOCK_PP,
   MISSIONS,
-  PLINKO_MULTIPLIERS,
 } from './constants';
 import { supabase } from './lib/supabase';
 
@@ -431,35 +430,25 @@ export function useGameState(userId: string | null) {
     return { ok: true, reward };
   }, [updateState]);
 
-  const playPlinko = useCallback((betPP: number, chosenPocketIndex?: number): { ok: boolean; pocketIndex: number; multiplier: number; payoutPP: number } => {
-    if (!stateRef.current || stateRef.current.lockedPotPP < betPP) {
-      return { ok: false, pocketIndex: 0, multiplier: 0, payoutPP: 0 };
-    }
-
-    let pocketIndex: number;
-    if (chosenPocketIndex !== undefined) {
-      pocketIndex = chosenPocketIndex;
-    } else {
-      let pos = 3.5;
-      for (let row = 0; row < 8; row++) {
-        pos += Math.random() < 0.5 ? -0.5 : 0.5;
-      }
-      pocketIndex = Math.max(0, Math.min(7, Math.round(pos)));
-    }
-
-    const multiplier = PLINKO_MULTIPLIERS[pocketIndex];
-    const payoutPP = Math.round(betPP * multiplier);
-
-    updateState((prev) => {
-      if (prev.lockedPotPP < betPP) return prev;
-      return {
-        ...prev,
-        lockedPotPP: Math.min(prev.lockedPotPP - betPP + payoutPP, 500000),
-        totalEarnedPP: prev.totalEarnedPP + Math.max(0, payoutPP - betPP),
-        ppEarnedToday: prev.ppEarnedToday + Math.max(0, payoutPP - betPP),
-      };
+  const playPlinko = useCallback(async (requestId: string): Promise<{ ok: boolean; pocketIndex: number; multiplier: number; payoutPP: number }> => {
+    const { data, error } = await supabase.functions.invoke('reactor-reels-spin', {
+      body: { action: 'play_plinko', requestId },
     });
-
+    if (error) throw error;
+    const pocketIndex = Number(data?.pocketIndex);
+    const multiplier = Number(data?.multiplier);
+    const payoutPP = Number(data?.payoutPP);
+    if (!Number.isInteger(pocketIndex) || pocketIndex < 0 || pocketIndex > 7
+      || !Number.isFinite(multiplier) || !Number.isFinite(payoutPP)
+      || !Number.isFinite(Number(data?.lockedPotPP))) {
+      throw new Error('The server returned an invalid Plinko result.');
+    }
+    updateState((prev) => ({
+      ...prev,
+      lockedPotPP: Number(data.lockedPotPP),
+      totalEarnedPP: Number(data.totalEarnedPP ?? prev.totalEarnedPP),
+      ppEarnedToday: Number(data.ppEarnedToday ?? prev.ppEarnedToday),
+    }));
     return { ok: true, pocketIndex, multiplier, payoutPP };
   }, [updateState]);
 
