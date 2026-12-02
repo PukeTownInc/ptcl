@@ -184,7 +184,7 @@ Deno.serve(async (req: Request) => {
     if (body?.action === "get_state") {
       const [{ data: profile, error: profileError }, { data: reelState, error: stateError }] = await Promise.all([
         admin.from("user_profiles").select("data").eq("id", user.id).single(),
-        admin.from("reactor_reels_state").select("free_spins_remaining,sticky_wild_positions,pending_risk_stake").eq("user_id", user.id).maybeSingle(),
+        admin.from("reactor_reels_state").select("free_spins_remaining,sticky_wild_positions,pending_risk_stake,pending_risk_outcome,pending_risk_request_id").eq("user_id", user.id).maybeSingle(),
       ]);
       if (profileError || !profile) throw new Error("Player profile not found");
       if (stateError) throw stateError;
@@ -194,6 +194,8 @@ Deno.serve(async (req: Request) => {
         lockedPotPP: Number(player.lockedPotPP ?? 0),
         xp: Number(player.xp ?? 0),
         pendingRiskStake: reelState?.pending_risk_stake ?? null,
+        pendingRiskOutcome: reelState?.pending_risk_outcome ?? null,
+        pendingRiskRequestId: reelState?.pending_risk_request_id ?? null,
         freeSpinsRemaining: reelState?.free_spins_remaining ?? 0,
         stickyWildPositions: reelState?.sticky_wild_positions ?? [],
       });
