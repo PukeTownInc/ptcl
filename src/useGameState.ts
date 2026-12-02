@@ -695,8 +695,8 @@ export function useGameState(userId: string | null) {
     playPlinko,
   }), [
     state, cloudLoading, cloudLoadError, cloudSaveError,
-    addXP, addPP, isPotFull, unlockPot,
-    recordSpin, claimSpinReward, bankRadiationSweep, watchAd, claimDailyBonusSpins, claimDailyBoost,
+    addXP, isPotFull, unlockPot,
+    claimSpinReward, bankRadiationSweep, watchAd, claimDailyBonusSpins, claimDailyBoost,
     claimRoadmapDailyGift, loginCheck, setFaucetpayEmail, adjustWithdrawablePP, recordWithdrawal,
     activateXPBoost, activateHotStreak, activatePotAccel, useDoubleUp,
     useExtraLucky, syncReactorSpinReward, setDoubleUpPending, syncReactorSpinSettlement, hydrateReactorReelsState, syncReactorWheelSettlement, setExtraLuckyPending,
