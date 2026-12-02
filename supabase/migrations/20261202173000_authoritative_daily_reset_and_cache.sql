@@ -203,6 +203,11 @@ begin
   end if;
   select data into v_data from public.user_profiles where id=p_user_id for update;
   if not found then raise exception 'Player profile not found' using errcode = 'P0002'; end if;
+  -- Recheck the reward ledger after locking the profile to close concurrent retry races.
+  select * into v_existing from public.reactor_reels_reward_claims where user_id=p_user_id and reward_key=p_reward_key and reward_date=v_today;
+  if found then
+    return jsonb_build_object('grantedSpins',v_existing.spins_awarded,'spinsRemaining',coalesce((v_data->>'spinsRemaining')::integer,0),'alreadyClaimed',true);
+  end if;
   if p_reward_key='daily_boost' then
     if coalesce((v_data->>'dailyBoostClaimed')::boolean,false) then raise exception 'Daily Radiation Surge already claimed' using errcode = '23505'; end if;
     v_data:=jsonb_set(v_data,'{dailyBoostClaimed}','true'::jsonb,true);
@@ -230,3 +235,39 @@ end;
 $function$;
 revoke all on function public.claim_reactor_reels_spin_reward(uuid,text) from public, anon, authenticated;
 grant execute on function public.claim_reactor_reels_spin_reward(uuid,text) to service_role;
+
+-- Prevent client progress saves from forging server-owned reward claim flags or cache balances.
+create or replace function public.save_player_progress(p_user_id uuid, p_progress jsonb)
+returns boolean
+language plpgsql
+set search_path = public, pg_temp
+as $function$
+declare
+  v_progress jsonb;
+  v_updated boolean := false;
+begin
+  if auth.uid() is null or auth.uid() <> p_user_id then
+    raise exception 'Not authorised to save this player profile' using errcode = '42501';
+  end if;
+  if jsonb_typeof(p_progress) <> 'object' then
+    raise exception 'Invalid player progress payload' using errcode = '22023';
+  end if;
+  v_progress := p_progress - array[
+    'lockedPotPP','withdrawablePP','totalEarnedPP','ppEarnedToday',
+    'spinsRemaining','freeSpinsClaimed','dailySpinRewardClaimedOn','dailyBoostClaimed',
+    'withdrawalHistory','lastWithdraw','slotHistory','totalSpins','spinsToday','jackpotWins',
+    'potAccelUntil','hotStreakUntil','lastFreeCacheClaimDate','blueCacheAdClaims',
+    'blueCacheClaimedToday','purpleCacheAdClaimedDate','jackpotFragments',
+    'allMissionsBonusClaimed','allMissionsAdBonusClaimed'
+  ]::text[];
+  v_progress := v_progress #- '{missions,roadmapDailyGiftClaimed}';
+  update public.user_profiles
+     set data = coalesce(data, '{}'::jsonb) || v_progress,
+         last_synced = now()
+   where id = p_user_id;
+  v_updated := found;
+  return v_updated;
+end;
+$function$;
+revoke all on function public.save_player_progress(uuid,jsonb) from public, anon;
+grant execute on function public.save_player_progress(uuid,jsonb) to authenticated;
