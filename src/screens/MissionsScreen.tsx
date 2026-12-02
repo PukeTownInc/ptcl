@@ -167,8 +167,6 @@ export function MissionsScreen({ state, actions }: Props) {
       onComplete: () => {
         const accepted = actions.claimAllMissionsAdBonus();
         if (!accepted) return;
-        actions.addXP(ALL_MISSIONS_BONUS.adXp, true, true);
-        if (ALL_MISSIONS_BONUS.adSpins) actions.addSpins(ALL_MISSIONS_BONUS.adSpins);
         actions.watchAd();
         toast('success', '☢️ CRITICAL EXPOSURE!', `+${ALL_MISSIONS_BONUS.adXp} Exposure + ${ALL_MISSIONS_BONUS.adSpins} Twists`);
       },
