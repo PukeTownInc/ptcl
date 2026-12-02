@@ -179,12 +179,31 @@ Deno.serve(async (req: Request) => {
     const { data: { user }, error: authError } = await authClient.auth.getUser(authorization.slice(7));
     if (authError || !user) return json({ error: "Invalid session" }, 401);
     const body = await req.json();
+    const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+
+    if (body?.action === "get_state") {
+      const [{ data: profile, error: profileError }, { data: reelState, error: stateError }] = await Promise.all([
+        admin.from("user_profiles").select("data").eq("id", user.id).single(),
+        admin.from("reactor_reels_state").select("free_spins_remaining,sticky_wild_positions,pending_risk_stake").eq("user_id", user.id).maybeSingle(),
+      ]);
+      if (profileError || !profile) throw new Error("Player profile not found");
+      if (stateError) throw stateError;
+      const player = profile.data ?? {};
+      return json({
+        spinsRemaining: Number(player.spinsRemaining ?? 0),
+        lockedPotPP: Number(player.lockedPotPP ?? 0),
+        xp: Number(player.xp ?? 0),
+        pendingRiskStake: reelState?.pending_risk_stake ?? null,
+        freeSpinsRemaining: reelState?.free_spins_remaining ?? 0,
+        stickyWildPositions: reelState?.sticky_wild_positions ?? [],
+      });
+    }
+
     const requestId = String(body?.requestId ?? "");
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
       return json({ error: "A valid requestId is required" }, 400);
     }
 
-    const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
     const [{ data: profile, error: profileError }, { data: reelState, error: stateError }] = await Promise.all([
       admin.from("user_profiles").select("data").eq("id", user.id).single(),
       admin.from("reactor_reels_state").select("free_spins_remaining,sticky_wild_positions,pending_risk_stake").eq("user_id", user.id).maybeSingle(),
