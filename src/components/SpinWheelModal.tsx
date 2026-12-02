@@ -58,8 +58,6 @@ export function SpinWheelModal({ stake, onClaim, onLose, onForfeit, onWatchAd }:
   }, [phase, rotation, onPrepareSpin]);
   const handleClaim = useCallback(() => {
     if (landedIndex === null || phase !== 'result') return;
-    const seg = SEGMENTS[landedIndex];
-    const amount = safeStake * seg.multiplier;
     // Do not settle the reward until the ad flow calls its completion callback.
     onWatchAd(() => onClaim());
   }, [landedIndex, phase, onWatchAd, onClaim]);
