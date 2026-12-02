@@ -353,7 +353,9 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   }, [spinning, featureLocked, state.spinsRemaining, freeSpinsLeft, stickyWildPositions, actions, toast, turbo]);
 
   const handleWheelPrepare = useCallback(async () => {
-    const requestId = crypto.randomUUID();
+    // Reuse the same ID after a network timeout so a prepared server result can be recovered.
+    const requestId = wheelRequestIdRef.current ?? crypto.randomUUID();
+    wheelRequestIdRef.current = requestId;
     const { data, error } = await supabase.functions.invoke('reactor-reels-wheel', {
       body: { action: 'prepare', requestId },
     });
@@ -364,7 +366,6 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
     if (!data || typeof data.outcome !== 'string' || !['double', 'half', 'lose', 'safe'].includes(data.outcome)) {
       throw new Error('The server returned an invalid Risk Wheel result.');
     }
-    wheelRequestIdRef.current = requestId;
     return { requestId, outcome: data.outcome as 'double' | 'half' | 'lose' | 'safe' };
   }, [toast]);
 
