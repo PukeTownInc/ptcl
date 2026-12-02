@@ -79,7 +79,7 @@ export function SpinWheelModal({ stake, onClaim, onLose, onForfeit, onWatchAd }:
   const landed = landedIndex !== null ? SEGMENTS[landedIndex] : null;
   const winAmount = landed ? safeStake * landed.multiplier : 0;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-sm p-4">
+    <div className="absolute inset-0 z-[60] flex items-center justify-center bg-black/35 backdrop-blur-[1px] p-3">
       <div className="grunge-panel neon-border p-5 max-w-xs w-full text-center relative">
         <button
           onClick={handleClose}
