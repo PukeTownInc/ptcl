@@ -146,20 +146,26 @@ function dailyResetIfNeeded(state: GameState): GameState {
 export function useGameState(userId: string | null) {
   const [state, setState] = useState<GameState | null>(null);
   const [cloudLoading, setCloudLoading] = useState(true);
+  const [cloudLoadError, setCloudLoadError] = useState<string | null>(null);
+  const [cloudSaveError, setCloudSaveError] = useState<string | null>(null);
   const stateRef = useRef<GameState | null>(null);
-  const isSavingRef = useRef(false);
-  const pendingUpdateRef = useRef<GameState | null>(null);
+  // Serialize writes so a slower, older request can never overwrite a newer balance.
+  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
     if (!userId) {
       setState(null);
       stateRef.current = null;
+      setCloudLoadError(null);
+      setCloudSaveError(null);
       setCloudLoading(false);
       return;
     }
 
     let cancelled = false;
     setCloudLoading(true);
+    setCloudLoadError(null);
+    setCloudSaveError(null);
 
     (async () => {
       try {
@@ -171,25 +177,32 @@ export function useGameState(userId: string | null) {
 
         if (cancelled) return;
 
-        if (!error && data?.data) {
+        if (error) throw error;
+
+        if (data?.data) {
           const merged = { ...defaultState(), ...(data.data as Partial<GameState>) };
           const reset = dailyResetIfNeeded(merged);
           setState(reset);
           stateRef.current = reset;
         } else {
+          // Only create a new profile when the read succeeded and confirmed no row exists.
           const fresh = dailyResetIfNeeded(defaultState());
-          setState(fresh);
-          stateRef.current = fresh;
-          await supabase.from('user_profiles').upsert({
+          const { error: createError } = await supabase.from('user_profiles').upsert({
             id: userId,
             data: fresh,
           });
+          if (createError) throw createError;
+          if (cancelled) return;
+          setState(fresh);
+          stateRef.current = fresh;
         }
       } catch (err) {
-        console.error('Cloud load failed:', err);
-        const fresh = dailyResetIfNeeded(defaultState());
-        setState(fresh);
-        stateRef.current = fresh;
+        console.error('Cloud load failed; saved balances were not replaced:', err);
+        if (!cancelled) {
+          setState(null);
+          stateRef.current = null;
+          setCloudLoadError('Unable to load your saved balances. No new balances have been written. Please refresh and try again.');
+        }
       } finally {
         if (!cancelled) setCloudLoading(false);
       }
@@ -201,36 +214,24 @@ export function useGameState(userId: string | null) {
   useEffect(() => {
     if (!userId || !state || cloudLoading) return;
 
-    const saveToCloud = async () => {
-      if (isSavingRef.current) {
-        pendingUpdateRef.current = state;
-        return;
-      }
-
-      isSavingRef.current = true;
-      try {
-        await supabase.from('user_profiles').upsert({
+    // Save immediately (no debounce window) and serialize snapshots in state order.
+    // Supabase returns write failures in { error }; they must be checked explicitly.
+    const snapshot = state;
+    saveQueueRef.current = saveQueueRef.current
+      .catch(() => undefined)
+      .then(async () => {
+        const { error } = await supabase.from('user_profiles').upsert({
           id: userId,
-          data: state,
+          data: snapshot,
           last_synced: new Date().toISOString(),
         });
-      } catch (err) {
+        if (error) throw error;
+        setCloudSaveError(null);
+      })
+      .catch((err: unknown) => {
         console.error('Cloud save failed:', err);
-      } finally {
-        isSavingRef.current = false;
-        if (pendingUpdateRef.current) {
-          const next = pendingUpdateRef.current;
-          pendingUpdateRef.current = null;
-          if (next) {
-            setState(next);
-            stateRef.current = next;
-          }
-        }
-      }
-    };
-
-    const timer = setTimeout(saveToCloud, 300);
-    return () => clearTimeout(timer);
+        setCloudSaveError('Your latest balance could not be saved to the cloud. Keep this page open and try again before refreshing.');
+      });
   }, [state, userId, cloudLoading]);
 
   const updateState = useCallback((updater: (prev: GameState) => GameState) => {
@@ -617,7 +618,7 @@ export function useGameState(userId: string | null) {
 
   return useMemo(() => ({
     state,
-    cloudLoading,
+    cloudLoading, cloudLoadError, cloudSaveError,
     addXP, addPP, isPotFull, unlockPot,
     recordSpin, addSpins, watchAd, claimDailyBonusSpins, claimDailyBoost,
     claimRoadmapDailyGift, loginCheck, setFaucetpayEmail, adjustWithdrawablePP, recordWithdrawal,
@@ -629,7 +630,7 @@ export function useGameState(userId: string | null) {
     canClaimFreeCache, canClaimBlueCacheViaAd, canClaimPurpleCacheViaAd, openCacheBox,
     playPlinko,
   }), [
-    state, cloudLoading,
+    state, cloudLoading, cloudLoadError, cloudSaveError,
     addXP, addPP, isPotFull, unlockPot,
     recordSpin, addSpins, watchAd, claimDailyBonusSpins, claimDailyBoost,
     claimRoadmapDailyGift, loginCheck, setFaucetpayEmail, adjustWithdrawablePP, recordWithdrawal,
