@@ -8,7 +8,7 @@ import type { GameActions } from '../useGameState';
 import { isHotStreakActive, isPotAccelActive } from '../useGameState';
 import { useToast } from '../components/Toast';
 import { AdModal } from '../components/AdModal';
-import { SpinWheelModal } from '../components/SpinWheelModal';
+import { SpinWheelModal, type WheelOutcome } from '../components/SpinWheelModal';
 import { RadiationSweepScreen } from '../components/RadiationSweepScreen';
 import { supabase } from '../lib/supabase';
 
@@ -55,6 +55,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   const [showJackpot, setShowJackpot] = useState<{ type: string; amount: number } | null>(null);
   const [showRadiationSweep, setShowRadiationSweep] = useState(false);
   const [showDoubleUp, setShowDoubleUp] = useState(false);
+  const [restoredWheelResult, setRestoredWheelResult] = useState<{ requestId: string; outcome: WheelOutcome } | null>(null);
   const [featureRevealPending, setFeatureRevealPending] = useState(false);
   const featureLocked = featureRevealPending || showDoubleUp || showRadiationSweep || Boolean(state.doubleUpPending);
   const [adModal, setAdModal] = useState<null | { title: string; subtitle?: string; reward: string; onComplete: () => void }>(null);
@@ -100,6 +101,8 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
           lockedPotPP: number;
           xp: number;
           pendingRiskStake: number | null;
+          pendingRiskOutcome: WheelOutcome | null;
+          pendingRiskRequestId: string | null;
           freeSpinsRemaining: number;
           stickyWildPositions: [number, number][];
         };
@@ -117,6 +120,10 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         if (snapshot.pendingRiskStake !== null && snapshot.pendingRiskStake >= 10) {
           doubleUpResolvedRef.current = false;
           setShowDoubleUp(true);
+          if (snapshot.pendingRiskOutcome && snapshot.pendingRiskRequestId) {
+            wheelRequestIdRef.current = snapshot.pendingRiskRequestId;
+            setRestoredWheelResult({ requestId: snapshot.pendingRiskRequestId, outcome: snapshot.pendingRiskOutcome });
+          }
         }
       } catch (error) {
         console.error('Reactor Reels state hydration failed:', error);
@@ -377,6 +384,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
     }
     doubleUpResolvedRef.current = true;
     wheelRequestIdRef.current = null;
+    setRestoredWheelResult(null);
     setShowDoubleUp(false);
     actions.syncReactorWheelSettlement({
       lockedPotPP: Number(data.lockedPotPP),
@@ -411,6 +419,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
     }
     doubleUpResolvedRef.current = true;
     wheelRequestIdRef.current = null;
+    setRestoredWheelResult(null);
     setShowDoubleUp(false);
     actions.syncReactorWheelSettlement(null);
     toast('info', '☣️ FORFEITED', 'Stake lost — nothing returned');
@@ -746,6 +755,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
           <SpinWheelModal
             stake={state.doubleUpPending}
             onPrepareSpin={handleWheelPrepare}
+            restoredResult={restoredWheelResult}
             onWatchAd={(completeClaim) => setAdModal({ title: 'Absorb Radiation', subtitle: 'Watch the five-second simulated rewarded ad to claim your Risk Wheel reward', reward: 'Claim Puke Points', onComplete: completeClaim })}
             onClaim={handleWheelResult}
             onLose={handleWheelResult}
