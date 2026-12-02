@@ -123,7 +123,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
       }
     })();
     return () => { cancelled = true; };
-  }, [actions, toast]);
+  }, [actions.hydrateReactorReelsState, toast]);
 
   useEffect(() => {
     const root = reelsRef.current;
