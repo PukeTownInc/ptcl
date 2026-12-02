@@ -21,7 +21,7 @@ import { DAILY_XP_FREE_CAP } from './constants';
 function AppContent() {
   const { user, loading: authLoading } = useAuth();
   const userId = user?.id ?? null;
-  const { state, cloudLoading, ...actions } = useGameState(userId);
+  const { state, cloudLoading, cloudLoadError, cloudSaveError, ...actions } = useGameState(userId);
   const [activeScreen, setActiveScreen] = useState<Screen>('home');
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
 
@@ -85,6 +85,23 @@ function AppContent() {
     return <LoginScreen />;
   }
 
+  if (cloudLoadError) {
+    return (
+      <div className="min-h-screen bg-black flex items-center justify-center px-6 text-white">
+        <div className="max-w-md text-center">
+          <div className="text-amber-300 text-lg font-bold">Unable to sync your saved balances</div>
+          <p className="mt-3 text-sm text-gray-300">{cloudLoadError}</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="mt-5 rounded-lg border border-green-400 px-5 py-2 font-semibold text-green-300"
+          >
+            RETRY
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (cloudLoading || !state) {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center text-white">
@@ -104,6 +121,11 @@ function AppContent() {
         withdrawablePP={state.withdrawablePP}
         xp={state.xp}
       />
+      {cloudSaveError && (
+        <div role="alert" className="mx-4 mt-3 rounded-lg border border-amber-500/60 bg-amber-950/60 px-3 py-2 text-center text-xs text-amber-200">
+          {cloudSaveError}
+        </div>
+      )}
       <main className="p-4 flex-1">
         <ErrorBoundary>{renderScreen()}</ErrorBoundary>
       </main>
