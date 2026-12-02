@@ -283,7 +283,6 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
       }
       if (res.jackpot) {
         setShowJackpot({ type: res.jackpot.type, amount: res.jackpot.amount });
-        actions.recordJackpot();
         setTimeout(() => setShowJackpot(null), 3000);
       }
       const winSymbols = res.wins.length > 0
