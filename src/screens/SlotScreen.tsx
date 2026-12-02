@@ -8,7 +8,7 @@ import type { GameActions } from '../useGameState';
 import { isHotStreakActive, isPotAccelActive } from '../useGameState';
 import { useToast } from '../components/Toast';
 import { AdModal } from '../components/AdModal';
-import { SpinWheelModal, type WheelResult } from '../components/SpinWheelModal';
+import { SpinWheelModal } from '../components/SpinWheelModal';
 import { RadiationSweepScreen } from '../components/RadiationSweepScreen';
 import { supabase } from '../lib/supabase';
 
@@ -72,6 +72,7 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
   const autoSpinRef = useRef(false);
   const doubleUpResolvedRef = useRef(false);
   const reelsHydratedRef = useRef(false);
+  const wheelRequestIdRef = useRef<string | null>(null);
   const [spinHistory, setSpinHistory] = useState<SpinHistoryEntry[]>([]);
   const [potAccelCountdown, setPotAccelCountdown] = useState('');
   const [showPaytable, setShowPaytable] = useState(false);
@@ -344,38 +345,74 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
     }
   }, [spinning, featureLocked, state.spinsRemaining, freeSpinsLeft, stickyWildPositions, actions, toast, turbo]);
 
-  const handleWheelResult = useCallback((result: WheelResult) => {
+  const handleWheelPrepare = useCallback(async () => {
+    const requestId = crypto.randomUUID();
+    const { data, error } = await supabase.functions.invoke('reactor-reels-wheel', {
+      body: { action: 'prepare', requestId },
+    });
+    if (error) {
+      toast('error', 'RISK WHEEL UNAVAILABLE', 'Your pending stake has not been changed. Try again.');
+      throw error;
+    }
+    if (!data || typeof data.outcome !== 'string' || !['double', 'half', 'lose', 'safe'].includes(data.outcome)) {
+      throw new Error('The server returned an invalid Risk Wheel result.');
+    }
+    wheelRequestIdRef.current = requestId;
+    return { requestId, outcome: data.outcome as 'double' | 'half' | 'lose' | 'safe' };
+  }, [toast]);
+
+  const handleWheelResult = useCallback(async () => {
     if (doubleUpResolvedRef.current) return;
+    const requestId = wheelRequestIdRef.current;
+    if (!requestId) {
+      toast('error', 'RISK WHEEL SESSION MISSING', 'Please refresh before claiming this result.');
+      return;
+    }
+    const { data, error } = await supabase.functions.invoke('reactor-reels-wheel', {
+      body: { action: 'claim', requestId },
+    });
+    if (error || !data) {
+      toast('error', 'REWARD NOT SETTLED', 'Your result is still pending. Keep this page open and try again.');
+      return;
+    }
     doubleUpResolvedRef.current = true;
+    wheelRequestIdRef.current = null;
     setShowDoubleUp(false);
-    actions.useDoubleUp();
-    if (result.outcome === 'double') {
-      actions.addPP(result.amount);
-      toast('success', '☢️ DOUBLED!', `+${formatPP(result.amount)} Puke Points (x2 stake)`);
-      setSpinHistory((prev) => [{ kind: 'double', pp: result.amount }, ...prev].slice(0, MAX_HISTORY));
-    }
-    else if (result.outcome === 'safe') {
-      actions.addPP(result.amount);
-      toast('success', '🛡️ SECURED', `+${formatPP(result.amount)} Puke Points (x1 stake)`);
-      setSpinHistory((prev) => [{ kind: 'safe', pp: result.amount }, ...prev].slice(0, MAX_HISTORY));
-    }
-    else if (result.outcome === 'half') {
-      actions.addPP(result.amount);
-      toast('info', '⚠️ HALVED', `+${formatPP(result.amount)} Puke Points (0.5× stake)`);
-      setSpinHistory((prev) => [{ kind: 'half', pp: result.amount }, ...prev].slice(0, MAX_HISTORY));
-    }
-    else if (result.outcome === 'lose') {
+    actions.syncReactorWheelSettlement({
+      lockedPotPP: Number(data.lockedPotPP),
+      totalEarnedPP: Number(data.totalEarnedPP),
+      ppEarnedToday: Number(data.ppEarnedToday),
+    });
+    const amount = Number(data.amount ?? 0);
+    if (data.outcome === 'double') {
+      toast('success', '☢️ DOUBLED!', `+${formatPP(amount)} Puke Points (x2 stake)`);
+      setSpinHistory((prev) => [{ kind: 'double', pp: amount }, ...prev].slice(0, MAX_HISTORY));
+    } else if (data.outcome === 'safe') {
+      toast('success', '🛡️ SECURED', `+${formatPP(amount)} Puke Points (x1 stake)`);
+      setSpinHistory((prev) => [{ kind: 'safe', pp: amount }, ...prev].slice(0, MAX_HISTORY));
+    } else if (data.outcome === 'half') {
+      toast('info', '⚠️ HALVED', `+${formatPP(amount)} Puke Points (0.5× stake)`);
+      setSpinHistory((prev) => [{ kind: 'half', pp: amount }, ...prev].slice(0, MAX_HISTORY));
+    } else if (data.outcome === 'lose') {
       setWinPP(0);
       toast('error', '☠️ SPILLED!', 'Stake lost — nothing returned');
       setSpinHistory((prev) => [{ kind: 'lose', pp: 0 }, ...prev].slice(0, MAX_HISTORY));
     }
   }, [actions, toast]);
 
-  const handleForfeit = useCallback(() => {
+  const handleForfeit = useCallback(async () => {
     if (doubleUpResolvedRef.current) return;
+    const { data, error } = await supabase.functions.invoke('reactor-reels-wheel', {
+      body: { action: 'forfeit' },
+    });
+    if (error || data?.forfeited !== true) {
+      toast('error', 'FORFEIT NOT COMPLETED', 'Your Risk Wheel stake is still pending. Try again.');
+      return;
+    }
     doubleUpResolvedRef.current = true;
+    wheelRequestIdRef.current = null;
     setShowDoubleUp(false);
-    actions.useDoubleUp();
+    actions.syncReactorWheelSettlement(null);
     toast('info', '☣️ FORFEITED', 'Stake lost — nothing returned');
     setSpinHistory((prev) => [{ kind: 'forfeit', pp: 0 }, ...prev].slice(0, MAX_HISTORY));
   }, [actions, toast]);
@@ -708,9 +745,10 @@ export function SlotScreen({ state, actions }: { state: GameState; actions: Game
         {showDoubleUp && state.doubleUpPending && (
           <SpinWheelModal
             stake={state.doubleUpPending}
+            onPrepareSpin={handleWheelPrepare}
             onWatchAd={(completeClaim) => setAdModal({ title: 'Absorb Radiation', subtitle: 'Watch the five-second simulated rewarded ad to claim your Risk Wheel reward', reward: 'Claim Puke Points', onComplete: completeClaim })}
             onClaim={handleWheelResult}
-            onLose={() => { setShowDoubleUp(false); handleWheelResult({ outcome: 'lose', amount: 0 }); }}
+            onLose={handleWheelResult}
             onForfeit={handleForfeit}
           />
         )}
