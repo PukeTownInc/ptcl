@@ -164,11 +164,17 @@ export function MissionsScreen({ state, actions }: Props) {
       title: '☢️ MAXIMUM DOSE BONUS',
       subtitle: 'Absorb final broadcast for ultimate contamination',
       reward: `+${ALL_MISSIONS_BONUS.adXp} Exposure + ${ALL_MISSIONS_BONUS.adSpins} Twists`,
-      onComplete: () => {
-        const accepted = actions.claimAllMissionsAdBonus();
-        if (!accepted) return;
-        actions.watchAd();
-        toast('success', '☢️ CRITICAL EXPOSURE!', `+${ALL_MISSIONS_BONUS.adXp} Exposure + ${ALL_MISSIONS_BONUS.adSpins} Twists`);
+      onComplete: async () => {
+        try {
+          await actions.claimSpinReward('all_missions_ad');
+          const accepted = actions.claimAllMissionsAdBonus();
+          if (!accepted) return;
+          actions.watchAd();
+          toast('success', '☢️ CRITICAL EXPOSURE!', `+${ALL_MISSIONS_BONUS.adXp} Exposure + ${ALL_MISSIONS_BONUS.adSpins} Twists`);
+        } catch (error) {
+          console.error('All-missions advert reward failed:', error);
+          toast('error', 'REWARD NOT CLAIMED', error instanceof Error ? error.message : 'Try again shortly.');
+        }
       },
     });
   };
