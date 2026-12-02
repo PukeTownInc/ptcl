@@ -87,7 +87,7 @@ begin
   if found then
     if v_existing.user_id <> p_user_id then raise exception 'Request belongs to another player' using errcode = '42501'; end if;
     select data into v_data from public.user_profiles where id = p_user_id;
-    return jsonb_build_object('reward',v_existing.reward,'spinsRemaining',coalesce((v_data->>'spinsRemaining')::integer,0),'lockedPotPP',coalesce((v_data->>'lockedPotPP')::bigint,0),'xp',coalesce((v_data->>'xp')::integer,0),'jackpotFragments',coalesce((v_data->>'jackpotFragments')::integer,0),'alreadyClaimed',true);
+    return jsonb_build_object('reward',v_existing.reward,'spinsRemaining',coalesce((v_data->>'spinsRemaining')::integer,0),'lockedPotPP',coalesce((v_data->>'lockedPotPP')::bigint,0),'xp',coalesce((v_data->>'xp')::integer,0),'jackpotFragments',coalesce((v_data->>'jackpotFragments')::integer,0),'totalEarnedPP',coalesce((v_data->>'totalEarnedPP')::bigint,0),'ppEarnedToday',coalesce((v_data->>'ppEarnedToday')::bigint,0),'dailyXpFree',coalesce((v_data->>'dailyXpFree')::integer,0),'lastFreeCacheClaimDate',v_data->>'lastFreeCacheClaimDate','blueCacheAdClaims',coalesce((v_data->>'blueCacheAdClaims')::integer,0),'purpleCacheAdClaimedDate',v_data->>'purpleCacheAdClaimedDate','blueCacheClaimedToday',coalesce((v_data->>'blueCacheClaimedToday')::boolean,false),'alreadyClaimed',true);
   end if;
 
   perform public.ensure_reactor_reels_daily_reset(p_user_id);
