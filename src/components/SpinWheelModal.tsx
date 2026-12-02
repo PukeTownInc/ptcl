@@ -80,7 +80,7 @@ export function SpinWheelModal({ stake, onClaim, onLose, onForfeit, onWatchAd }:
   const winAmount = landed ? safeStake * landed.multiplier : 0;
   return (
     <div className="absolute left-0 right-0 top-0 z-[60] flex h-[39.1%] items-start justify-center overflow-hidden px-1 pt-1 pointer-events-none">
-      <div className="grunge-panel neon-border pointer-events-auto relative flex max-h-full w-full max-w-[340px] flex-col items-center overflow-hidden p-1 text-center" style={{ background: "rgba(5, 12, 5, 0.94)", backdropFilter: "blur(3px)" }}>
+      <div className="neon-border rounded-xl border border-toxic-900/60 bg-transparent pointer-events-auto relative flex max-h-full w-full max-w-[340px] flex-col items-center overflow-hidden p-1 text-center" style={{ backgroundColor: "transparent", backgroundImage: "none", backdropFilter: "none" }}>
         <button
           onClick={handleClose}
           disabled={phase === 'spinning'}
