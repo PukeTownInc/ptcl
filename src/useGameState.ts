@@ -694,7 +694,7 @@ export function useGameState(userId: string | null) {
     recordSpin, addSpins, watchAd, claimDailyBonusSpins, claimDailyBoost,
     claimRoadmapDailyGift, loginCheck, setFaucetpayEmail, adjustWithdrawablePP, recordWithdrawal,
     activateXPBoost, activateHotStreak, activatePotAccel, useDoubleUp,
-    useExtraLucky, openMysteryPack, setDoubleUpPending, syncReactorSpinSettlement, hydrateReactorReelsState, setExtraLuckyPending,
+    useExtraLucky, openMysteryPack, setDoubleUpPending, syncReactorSpinSettlement, hydrateReactorReelsState, syncReactorWheelSettlement, setExtraLuckyPending,
     claimMissionReward, claimAllMissionsBonus, claimAllMissionsAdBonus,
     claimStreakRewardViaAd, recordReferral, recordJackpot, claimLeaderboardPrize,
     resetLeaderboardClaims, resetAll,
