@@ -193,12 +193,24 @@ Deno.serve(async (req: Request) => {
         spinsRemaining: Number(player.spinsRemaining ?? 0),
         lockedPotPP: Number(player.lockedPotPP ?? 0),
         xp: Number(player.xp ?? 0),
+        freeSpinsClaimed: player.dailySpinRewardClaimedOn === new Date().toISOString().slice(0, 10),
         pendingRiskStake: reelState?.pending_risk_stake ?? null,
         pendingRiskOutcome: reelState?.pending_risk_outcome ?? null,
         pendingRiskRequestId: reelState?.pending_risk_request_id ?? null,
         freeSpinsRemaining: reelState?.free_spins_remaining ?? 0,
         stickyWildPositions: reelState?.sticky_wild_positions ?? [],
       });
+    }
+
+    if (body?.action === "claim_daily_bonus") {
+      const { data: reward, error: rewardError } = await admin.rpc("claim_reactor_reels_daily_spins", {
+        p_user_id: user.id,
+      });
+      if (rewardError) {
+        const status = rewardError.message?.includes("already claimed") ? 409 : 400;
+        return json({ error: rewardError.message }, status);
+      }
+      return json(reward);
     }
 
     const requestId = String(body?.requestId ?? "");
