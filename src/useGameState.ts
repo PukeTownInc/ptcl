@@ -220,12 +220,15 @@ export function useGameState(userId: string | null) {
     saveQueueRef.current = saveQueueRef.current
       .catch(() => undefined)
       .then(async () => {
-        const { error } = await supabase.from('user_profiles').upsert({
-          id: userId,
-          data: snapshot,
-          last_synced: new Date().toISOString(),
+        // Save only non-economy progress. PP, spins and withdrawal fields are
+        // deliberately excluded by the database function and can only be changed
+        // by trusted server-side economy actions.
+        const { data, error } = await supabase.rpc('save_player_progress', {
+          p_user_id: userId,
+          p_progress: snapshot,
         });
         if (error) throw error;
+        if (data !== true) throw new Error('Player progress row was not updated.');
         setCloudSaveError(null);
       })
       .catch((err: unknown) => {
