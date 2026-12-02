@@ -13,6 +13,7 @@ interface PlinkoScreenProps {
 export function PlinkoScreen({ state, actions }: PlinkoScreenProps) {
   const { playPlinko } = actions;
   const [isPlaying, setIsPlaying] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [ballPosition, setBallPosition] = useState<{ x: number; y: number } | null>(null);
   const [lastResult, setLastResult] = useState<{
     visible: boolean;
@@ -24,61 +25,60 @@ export function PlinkoScreen({ state, actions }: PlinkoScreenProps) {
 
   const animationRef = useRef<number | null>(null);
 
-  const handlePlay = () => {
+  const handlePlay = async () => {
     if (isPlaying || state.lockedPotPP < FIXED_BET_PP) return;
 
     setIsPlaying(true);
     setLastResult(null);
+    setErrorMessage(null);
 
-    const chosenPocketIndex = Math.floor(Math.random() * PLINKO_MULTIPLIERS.length);
+    let result: Awaited<ReturnType<typeof playPlinko>>;
+    try {
+      result = await playPlinko(crypto.randomUUID());
+      if (!result.ok) throw new Error('Plinko could not settle this drop.');
+    } catch (error) {
+      console.error('Plinko settlement failed:', error);
+      setErrorMessage(error instanceof Error ? error.message : 'Plinko is temporarily unavailable. Try again.');
+      setIsPlaying(false);
+      return;
+    }
 
+    const chosenPocketIndex = result.pocketIndex;
     const startX = 50;
     const startY = 0;
-
     const pocketCount = PLINKO_MULTIPLIERS.length;
     const endX = (chosenPocketIndex / (pocketCount - 1)) * 100;
     const endY = 100;
-
     setBallPosition({ x: startX, y: startY });
 
     let startTime: number | null = null;
     const duration = 1400;
-
     const animate = (timestamp: number) => {
       if (!startTime) startTime = timestamp;
       const elapsed = timestamp - startTime;
       const progress = Math.min(elapsed / duration, 1);
-
       const easeProgress = progress < 0.5
         ? 4 * progress * progress * progress
         : 1 - Math.pow(-2 * progress + 2, 3) / 2;
-
       const wobble = Math.sin(progress * Math.PI * 6) * 8 * (1 - progress);
       const currentX = startX + (endX - startX) * easeProgress + wobble;
       const currentY = startY + (endY - startY) * easeProgress;
-
       setBallPosition({ x: currentX, y: currentY });
 
       if (progress < 1) {
         animationRef.current = requestAnimationFrame(animate);
       } else {
-        const result = playPlinko(FIXED_BET_PP, chosenPocketIndex);
-
-        if (result.ok) {
-          setLastResult({
-            visible: true,
-            pocketIndex: chosenPocketIndex,
-            multiplier: PLINKO_MULTIPLIERS[chosenPocketIndex],
-            payoutPP: result.payoutPP,
-            win: result.payoutPP > FIXED_BET_PP,
-          });
-        }
-
+        setLastResult({
+          visible: true,
+          pocketIndex: chosenPocketIndex,
+          multiplier: result.multiplier,
+          payoutPP: result.payoutPP,
+          win: result.payoutPP > FIXED_BET_PP,
+        });
         setBallPosition(null);
         setIsPlaying(false);
       }
     };
-
     animationRef.current = requestAnimationFrame(animate);
   };
 
@@ -181,6 +181,9 @@ export function PlinkoScreen({ state, actions }: PlinkoScreenProps) {
             <p className="text-center text-red-400 text-sm mt-3">
               Need 100 Puke Points to play
             </p>
+          )}
+          {errorMessage && (
+            <p role="alert" className="text-center text-red-400 text-sm mt-3">{errorMessage}</p>
           )}
         </div>
 
