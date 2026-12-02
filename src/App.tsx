@@ -21,7 +21,7 @@ import { DAILY_XP_FREE_CAP } from './constants';
 function AppContent() {
   const { user, loading: authLoading } = useAuth();
   const userId = user?.id ?? null;
-  const { state, cloudLoading, cloudLoadError, cloudSaveError, ...actions } = useGameState(userId);
+  const { state, cloudLoading, cloudLoadError, ...actions } = useGameState(userId);
   const [activeScreen, setActiveScreen] = useState<Screen>('home');
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
 
@@ -121,11 +121,6 @@ function AppContent() {
         withdrawablePP={state.withdrawablePP}
         xp={state.xp}
       />
-      {cloudSaveError && (
-        <div role="alert" className="mx-4 mt-3 rounded-lg border border-amber-500/60 bg-amber-950/60 px-3 py-2 text-center text-xs text-amber-200">
-          {cloudSaveError}
-        </div>
-      )}
       <main className="p-4 flex-1">
         <ErrorBoundary>{renderScreen()}</ErrorBoundary>
       </main>
